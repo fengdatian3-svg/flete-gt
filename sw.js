@@ -1,5 +1,5 @@
 // 離線快取：App 本身可以離線打開（手動輸入公里數照樣能算），地圖和路線需要網路
-const C='flete-gt-v3';
+const C='flete-gt-v4';
 const SHELL=['./','./index.html','./config.js','./manifest.json','./icon.svg','./icon-192.png','./icon-512.png',
  'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js',
  'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'];

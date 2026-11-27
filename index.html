@@ -211,9 +211,9 @@ body.mapfull .foot{display:none}
   .topbar .seg button{padding:6px 18px}
   .topbar .st{margin-left:auto;display:flex;gap:16px;font-size:13px}
   .page{padding-top:16px;padding-bottom:40px}
-  #v-quote.on{display:flex;flex-direction:row-reverse;height:calc(100vh - 57px);height:calc(100dvh - 57px);min-height:560px}
+  #v-quote.on{display:flex;flex-direction:row;height:calc(100vh - 57px);height:calc(100dvh - 57px);min-height:560px}
   #mapcol{flex:1;min-width:0;height:auto}
-  #panel{width:400px;flex:none;display:flex;flex-direction:column;border-right:.5px solid var(--sep);background:var(--bg)}
+  #panel{width:400px;flex:none;display:flex;flex-direction:column;border-left:.5px solid var(--sep);background:var(--bg)}
   .panel-body{flex:1;overflow-y:auto;padding:12px 14px 16px;gap:8px}
   .foot{position:static;background:var(--card);padding:12px 14px}
   .foot .fp{display:flex;flex-direction:column;flex:1;min-width:0}
@@ -446,7 +446,7 @@ zh:{
  docName:'店名',docPhone:'WhatsApp',docClosing:'結尾一句話',docValid:'預設有效期限',docBreak:'顯示費用明細',docOn:'會印在報價單上（報價單是西班牙文）',
  calOn:'使用校正',calInfo:'已記錄 {n} 趟，目前系數 ×{f}',calNone:'還沒有校正紀錄',calReset:'清除校正紀錄',calHint2:'系數 = 實際公里 ÷ 地圖公里，取最近 10 趟的平均。到「紀錄」輸入實際公里數就會加入。',
  workerUrl:'伺服器網址',workerTest:'測試貨車路線',testing:'測試中…',workerOk:'成功：可以算貨車路線了',workerBad:'失敗：{e}',
- fromConfig:'目前用的網址（來自 config.js）：{u}',fromSetting:'目前用的網址（這裡填的）：{u}',noUrl:'還沒有伺服器網址。config.js 和這裡都是空的。',
+ fromConfig:'已設定伺服器（來自 config.js）',fromSetting:'已設定伺服器（用這裡填的）',phWorker:'留空就用 config.js',noUrl:'還沒有伺服器網址。config.js 和這裡都是空的。',
  mapsHint:'金鑰放在你的 Cloudflare 伺服器裡，手機和網頁都看不到。這裡填的網址會蓋過 config.js。',
  usage:'今天使用次數',
  sStart:'按「新報價」時的起點',startGps:'目前位置（GPS）',startNone:'不自動帶入',isStart:'預設起點',setStart:'設為起點',
@@ -508,7 +508,7 @@ es:{
  docName:'Nombre del negocio',docPhone:'WhatsApp',docClosing:'Frase final',docValid:'Validez por defecto',docBreak:'Mostrar detalle de costos',docOn:'Sale en la cotización (en español)',
  calOn:'Usar calibración',calInfo:'{n} viajes, factor ×{f}',calNone:'Aún no hay calibración',calReset:'Borrar calibración',calHint2:'Factor = km reales ÷ km del mapa, promedio de los últimos 10 viajes. Se agrega al calibrar en el Historial.',
  workerUrl:'Dirección del servidor',workerTest:'Probar ruta de camión',testing:'Probando…',workerOk:'Listo: ya calcula rutas de camión',workerBad:'Falló: {e}',
- fromConfig:'Dirección en uso (de config.js): {u}',fromSetting:'Dirección en uso (escrita aquí): {u}',noUrl:'No hay dirección del servidor. config.js y este campo están vacíos.',
+ fromConfig:'Servidor configurado (de config.js)',fromSetting:'Servidor configurado (el de aquí)',phWorker:'Vacío = usar config.js',noUrl:'No hay dirección del servidor. config.js y este campo están vacíos.',
  mapsHint:'La clave está en tu servidor de Cloudflare; no aparece en el teléfono ni en la página. Lo que escribas aquí reemplaza a config.js.',
  usage:'Usos de hoy',
  sStart:'Origen al tocar «Nueva»',startGps:'Mi ubicación (GPS)',startNone:'No poner origen',isStart:'Origen',setStart:'Usar como origen',
@@ -598,10 +598,11 @@ function errReason(status,body){
   if(status===0)return t('eOrigin',{o:location.origin});
   if(/ORS_KEY/.test(b))return t('eNoKey');
   if(status===429||/quota|limit exceeded/i.test(b))return t('eQuota');
-  if(status===401||(status===403&&/disallowed|api key|token/i.test(b)))return t('eKey');
+  const detail=(()=>{try{const j=JSON.parse(b);const e=j.error;return String((e&&(e.message||e))||j.message||'').slice(0,120)}catch(_){return b.slice(0,120)}})();
+  if(status===401||(status===403&&/disallowed|api key|token/i.test(b)))return t('eKey')+(detail?'（'+status+'：'+detail+'）':'（'+status+'）');
   if(status===403)return t('eOrigin',{o:location.origin});
   if(/2009|2010|routable point|could not find/i.test(b))return t('eNoRoute');
-  return t('eHttp',{s:status});
+  return t('eHttp',{s:status+(detail?'：'+detail:'')});
 }
 class RouteError extends Error{constructor(msg){super(msg);this.reason=msg}}
 async function wfetch(path,opt){
@@ -1022,7 +1023,7 @@ const getP=p=>p.split('.').reduce((a,k)=>a&&a[k],S);
 let needRecalc=false;
 function bindPaths(root){
   root.querySelectorAll('[data-path]').forEach(el=>{
-    const live=el.type==='number'||el.type==='url';
+    const live=el.type==='number'||el.type==='url'||el.id==='s-wu';
     el.addEventListener(live?'input':'change',()=>{const p=el.dataset.path;let v=el.type==='checkbox'?el.checked:el.type==='number'?num(el.value):el.value.trim();
       if(p==='roundTo'||p==='doc.validDays')v=num(el.value);
       const ks=p.split('.');let o=S;for(let i=0;i<ks.length-1;i++)o=o[ks[i]];o[ks[ks.length-1]]=v;saveS();T.savedId=null;
@@ -1034,7 +1035,7 @@ function bindPaths(root){
   root.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>openSettings(b.dataset.back));
   root.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>openSettings(b.dataset.go));
 }
-function showUrlSource(){const el=$('#wSrc');if(!el)return;const u=workerUrl();el.textContent=!u?t('noUrl'):(S.workerUrl||'').trim()?t('fromSetting',{u}):t('fromConfig',{u})}
+function showUrlSource(){const el=$('#wSrc');if(!el)return;const u=workerUrl();el.textContent=!u?t('noUrl'):(S.workerUrl||'').trim()?t('fromSetting'):t('fromConfig')}
 function renderSettings(){
   const el=$('#settingsPage');let h='';
   const R=(l,inner,sub)=>`<label class="row"><span class="lbl">${l}${sub?`<span class="sub">${sub}</span>`:''}</span>${inner}</label>`;
@@ -1056,7 +1057,7 @@ function renderSettings(){
       LINK('places','★','#FF2D55',t('sPlaces'),S.start==='gps'?t('startGps'):S.start==='none'?t('startNone'):(S.places.find(p=>p.id===S.start)||{}).name||'')+
       LINK('calib','±','#30B0C7',t('sCal'),S.calib.samples.length?t('calSum',{f:cf.toFixed(2),n:S.calib.samples.length}):t('calNoneSum'))+`</div>`;
     h+=`<div class="sec-h">${esc(t('sGData'))}</div><div class="group">`+LINK('data','⇅','#636366',t('sData'),'')+`</div>`;
-    h+=`<div class="sec-f" style="text-align:center;margin-top:24px">Flete GT · v3</div>`;
+    h+=`<div class="sec-f" style="text-align:center;margin-top:24px">Flete GT · v4</div>`;
   }else if(setPage==='vehicles'){
     h+=navbar(t('sVeh'),'home');
     S.vehicles.forEach((v,i)=>{const P='vehicles.'+i+'.';
@@ -1104,7 +1105,7 @@ function renderSettings(){
   }else if(setPage==='maps'){
     const u=S.usage.date===todayStr()?S.usage:{ors:0,osrm:0,nom:0};
     h+=navbar(t('sMaps'),'home')+`<div class="group" style="margin-top:12px">`+
-      R(esc(t('workerUrl')),`<input class="txt" type="url" data-path="workerUrl" id="s-wu" value="${esc(S.workerUrl)}" placeholder="${esc(cfgUrl()||'https://….workers.dev')}" autocomplete="off">`)+
+      R(esc(t('workerUrl')),`<input class="txt" type="password" data-path="workerUrl" id="s-wu" value="${esc(S.workerUrl)}" placeholder="${esc(t('phWorker'))}" autocomplete="off" spellcheck="false">`)+
       `</div><div class="sec-f" id="wSrc"></div>`+
       `<div style="margin-top:12px"><button class="btn" id="wTest">${esc(t('workerTest'))}</button></div>`+
       `<div class="notice hidden" id="wStatus" style="margin-top:10px"></div>`+
