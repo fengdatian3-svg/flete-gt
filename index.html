@@ -14,14 +14,15 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<script src="config.js"></script>
+<!-- 每次都抓最新的 config.js，避免被快取 -->
+<script>document.write('<script src="config.js?t='+Date.now()+'"><\/script>')</script>
 <style>
-/* Apple 風格：分組清單、系統字體、單一藍色強調色。手機＝全螢幕地圖＋下拉面板；電腦＝左地圖右欄位 */
+/* Apple 風格。手機：地圖在上、重點在下，其他用時才出現；電腦：左邊一個面板 ①→④、右邊地圖 */
 :root{
   --bg:#F2F2F7; --card:#FFFFFF; --fg:#000000; --fg2:#6C6C70; --fg3:#AEAEB2;
   --sep:rgba(60,60,67,.16); --fill:rgba(118,118,128,.12); --accent:#007AFF; --accent-soft:#E9F1FF;
-  --green:#34C759; --green-t:#1B7F3B; --green-soft:#E7F6EC; --orange:#FF9500; --orange-t:#B25000; --red:#FF3B30;
-  --bar:rgba(249,249,249,.94); --shadow:0 6px 20px rgba(0,0,0,.14);
+  --green:#34C759; --green-t:#1B7F3B; --green-soft:#E7F6EC; --orange:#FF9500; --orange-t:#B25000; --red:#FF3B30; --wa:#25D366;
+  --bar:rgba(249,249,249,.95); --shadow:0 6px 20px rgba(0,0,0,.14);
   --route:#4C8DF6; --route-case:#0B57D0; --alt:#9AA9BC; --alt-case:#FFFFFF;
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","PingFang TC","Noto Sans TC","Microsoft JhengHei",Roboto,Arial,sans-serif;
   --tabh:calc(56px + env(safe-area-inset-bottom,0px));
@@ -31,7 +32,7 @@
   --bg:#000000; --card:#1C1C1E; --fg:#FFFFFF; --fg2:#98989F; --fg3:#636366;
   --sep:rgba(84,84,88,.55); --fill:rgba(118,118,128,.24); --accent:#0A84FF; --accent-soft:#0B2A4D;
   --green:#30D158; --green-t:#30D158; --green-soft:#0F2E1A; --orange:#FF9F0A; --orange-t:#FF9F0A; --red:#FF453A;
-  --bar:rgba(22,22,24,.94); --shadow:0 6px 20px rgba(0,0,0,.5);
+  --bar:rgba(22,22,24,.95); --shadow:0 6px 20px rgba(0,0,0,.5);
   --alt:#6B7A8C; --alt-case:#2A2A2E; color-scheme:dark}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:17px;line-height:1.35}
@@ -39,7 +40,7 @@ input,select,button,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 .hidden{display:none!important}
 
-/* ---------- 共用元件 ---------- */
+/* ---------- 共用 ---------- */
 .group{background:var(--card);border-radius:12px;overflow:hidden}
 .row{display:flex;align-items:center;gap:10px;min-height:46px;padding:7px 14px;position:relative;width:100%;border:0;background:none;text-align:left;color:var(--fg);text-decoration:none;font-size:17px}
 .row+.row::before{content:"";position:absolute;top:0;left:14px;right:0;height:.5px;background:var(--sep)}
@@ -52,10 +53,9 @@ button.row:active{background:var(--fill)}
 .sec-h{font-size:13px;color:var(--fg2);margin:20px 14px 7px;letter-spacing:.2px}
 .sec-f{font-size:13px;color:var(--fg2);margin:7px 14px 0}
 .row input.num{width:96px;text-align:right;color:var(--fg2);font-variant-numeric:tabular-nums;border:0;background:transparent;outline:none;font-size:17px}
-.row input.num:focus{color:var(--fg)}
 .row input.txt{flex:1;min-width:0;text-align:right;color:var(--fg2);border:0;background:transparent;outline:none;font-size:17px}
-.row input.txt:focus{color:var(--fg)}
 .row input.txtl{flex:1;min-width:0;border:0;background:transparent;outline:none;font-size:17px}
+.row input:focus{color:var(--fg)}
 .row select{border:0;background:transparent;color:var(--fg2);font-size:17px;outline:none;text-align:right}
 .unit{color:var(--fg2);font-size:15px}
 .sw{appearance:none;-webkit-appearance:none;width:51px;height:31px;border-radius:16px;background:var(--fill);position:relative;flex:none;cursor:pointer;transition:background .2s;margin:0}
@@ -64,11 +64,12 @@ button.row:active{background:var(--fill)}
 .sw:checked::after{transform:translateX(20px)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:16px;font-weight:600;padding:13px;text-decoration:none;text-align:center}
-.btn:disabled{opacity:.5}
+.btn:disabled{opacity:.45}
 .btn.sec{background:var(--card);color:var(--accent)}
 .btn.soft{background:var(--accent-soft);color:var(--accent)}
+.btn.wa{background:var(--wa);color:#fff}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.link{border:0;background:none;color:var(--accent);padding:0;font-size:15px}
+.link{border:0;background:none;color:var(--accent);padding:0;font-size:15px;font-weight:600}
 .link.red{color:var(--red)}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--fill);border-radius:9px;padding:2px;gap:2px;width:100%}
 .seg button{border:0;background:transparent;border-radius:7px;padding:7px 8px;font-size:14px;font-weight:500;white-space:nowrap}
@@ -76,17 +77,15 @@ button.row:active{background:var(--fill)}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
 .chip{border:0;background:var(--card);border-radius:16px;padding:7px 13px;font-size:14px;white-space:nowrap;color:var(--fg)}
 .chip.on{background:var(--accent);color:#fff}
-.chip small{opacity:.75;margin-left:3px}
+.chip small{opacity:.8;margin-left:3px}
 .notice{border-radius:12px;padding:11px 14px;font-size:14px;background:var(--card)}
 .notice.warn{box-shadow:inset 3px 0 0 var(--orange)}
 .empty{text-align:center;color:var(--fg2);padding:36px 16px;font-size:15px}
-.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 16px);transform:translateX(-50%) translateY(-20px);background:rgba(30,30,30,.92);color:#fff;padding:10px 18px;border-radius:20px;font-size:15px;opacity:0;pointer-events:none;transition:all .25s;z-index:3000;max-width:calc(100% - 32px);text-align:center}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 16px);transform:translateX(-50%) translateY(-20px);background:rgba(30,30,30,.94);color:#fff;padding:10px 18px;border-radius:20px;font-size:15px;opacity:0;pointer-events:none;transition:all .25s;z-index:3000;max-width:calc(100% - 32px);text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-.spin{display:inline-block;width:15px;height:15px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-
-/* ---------- 頁面框架 ---------- */
 .page{max-width:680px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:calc(env(safe-area-inset-top,0px) + 12px) calc(var(--tabh) + 24px)}
 h1{font-size:32px;font-weight:700;margin:6px 0 10px}
 .view{display:none}
@@ -100,33 +99,24 @@ h1{font-size:32px;font-weight:700;margin:6px 0 10px}
 .tabbar button svg{width:25px;height:25px}
 .tabbar button.on{color:var(--accent)}
 .topbar{display:none}
+.d-only{display:none}
+.stepn{font-size:12px;color:var(--fg2);letter-spacing:.3px;margin:6px 4px 0}
 
-/* ---------- 報價頁（手機：全螢幕地圖＋下拉面板） ---------- */
-#mapcol{position:fixed;left:0;right:0;top:0;bottom:var(--tabh);z-index:0}
+/* ---------- 地圖 ---------- */
+#mapcol{position:relative;height:calc(300px + env(safe-area-inset-top,0px));overflow:hidden}
 #map{position:absolute;inset:0;background:#E9EDE6}
 @media (prefers-color-scheme:dark){#map{background:#1b1d1f}#map .leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}}
 .leaflet-control-attribution{font-size:9px}
-.ptcard{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));z-index:700;background:var(--card);border-radius:16px;box-shadow:var(--shadow);max-width:560px;margin:0 auto}
-.pt{display:flex;align-items:center;gap:9px;padding:5px 8px 5px 12px;position:relative}
-.pt+.pt::before{content:"";position:absolute;top:0;left:44px;right:0;height:.5px;background:var(--sep)}
-.pt.active{background:var(--accent-soft)}
-.pt:first-child{border-radius:16px 16px 0 0}
-.pin{width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
-.pin.start{background:var(--green)}
-.pin.end{background:var(--red)}
-.pt input{flex:1;min-width:0;border:0;background:transparent;outline:none;font-size:16px;padding:8px 0}
-.ib{border:0;background:transparent;color:var(--accent);width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;padding:0}
-.ib:active{background:var(--fill)}
-.ib svg{width:18px;height:18px}
-.ib.red{color:var(--red)}
-.ptfoot{display:flex;gap:18px;justify-content:flex-end;padding:4px 14px 9px;border-top:.5px solid var(--sep)}
-.ptfoot .link{font-size:14px}
-.results{position:absolute;left:8px;right:8px;top:calc(100% + 4px);background:var(--card);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.22),0 0 0 .5px var(--sep);z-index:20;max-height:50vh;overflow-y:auto}
-.res-item{display:block;width:100%;border:0;background:none;text-align:left;padding:10px 14px;font-size:15px;color:var(--fg)}
-.res-item+.res-item{border-top:.5px solid var(--sep)}
-.res-item small{display:block;color:var(--fg2);font-size:13px}
-.res-item:active{background:var(--fill)}
-.res-note{padding:10px 14px;font-size:13px;color:var(--fg2);background:var(--bg)}
+.mbtn{position:absolute;z-index:500;border:0;background:var(--card);color:var(--accent);border-radius:12px;box-shadow:0 3px 10px rgba(0,0,0,.18);font-size:15px;font-weight:600;padding:9px 14px;min-height:40px}
+#expandBtn{right:12px;top:calc(env(safe-area-inset-top,0px) + 12px);width:42px;padding:0;font-size:19px}
+#shrinkBtn{left:12px;top:calc(env(safe-area-inset-top,0px) + 12px)}
+#fitBtn{right:16px;bottom:18px}
+#mapCard{position:absolute;z-index:500;left:12px;right:12px;bottom:14px;background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:12px 14px;display:flex;align-items:center;gap:12px}
+#mapCard .p{flex:1;min-width:0;display:flex;flex-direction:column}
+#mapCard b{font-size:26px;font-variant-numeric:tabular-nums}
+#mapCard span{font-size:13px;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mapCard .btn{width:auto;padding:12px 18px}
+body.mapfull #mapcol{position:fixed;inset:0 0 var(--tabh) 0;height:auto;z-index:900}
 .mk{width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center}
 .mk span{transform:rotate(45deg);color:#fff;font:700 12px var(--font)}
 .rlab{display:inline-flex;flex-direction:column;align-items:flex-start;background:var(--card);color:var(--fg);border-radius:12px;padding:5px 10px;font:600 14px var(--font);box-shadow:0 3px 10px rgba(0,0,0,.25);white-space:nowrap;cursor:pointer;transform:translate(-50%,-115%)}
@@ -134,64 +124,119 @@ h1{font-size:32px;font-weight:700;margin:6px 0 10px}
 .rlab.on{background:var(--accent);color:#fff}
 .rlab.on small{color:rgba(255,255,255,.9)}
 
-.sheet{position:fixed;left:0;right:0;bottom:var(--tabh);height:46vh;z-index:600;background:var(--bg);border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.16);display:flex;flex-direction:column;transition:height .25s ease}
-.sheet.dragging{transition:none}
-.grab{flex:none;padding:8px 0 6px;touch-action:none;cursor:grab}
-.grab span{display:block;width:38px;height:5px;border-radius:3px;background:var(--fg3);margin:0 auto}
-.sheet-body{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 max(16px,env(safe-area-inset-right,0px)) 20px max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:10px}
-.sheet-body .sec-h{margin:8px 4px 0}
-.sumbar{flex:none;background:var(--card);border-top:.5px solid var(--sep);padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:12px}
-.sumbar .p{flex:1;min-width:0;display:flex;flex-direction:column}
-.sumbar .p b{font-size:28px;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
-.sumbar .p span{font-size:13px;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sumbar .btn{width:auto;padding:12px 18px}
-.hrow{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:0 4px;flex-wrap:wrap}
-.hrow h2{margin:0;font-size:20px;font-weight:700}
-.hrow .ok{font-size:13px;color:var(--green-t)}
-.hrow .warn{font-size:13px;color:var(--orange-t)}
-.radio{width:22px;height:22px;border-radius:50%;border:2px solid var(--fg3);flex:none}
-.route.on .radio{border:7px solid var(--accent)}
-.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 6px;border-radius:5px;background:var(--fill);color:var(--fg2);margin-left:6px;vertical-align:1px}
-.tag.ok{background:var(--green-soft);color:var(--green-t)}
-.diff{display:block;font-size:13px;color:var(--orange-t)}
-.diff.good{color:var(--green-t)}
+/* ---------- 面板 ---------- */
+.panel-body{padding:12px max(16px,env(safe-area-inset-right,0px)) calc(var(--tabh) + 96px) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:10px}
+.ptcard{background:var(--card);border-radius:12px;position:relative}
+.pt{display:flex;align-items:center;gap:9px;padding:4px 8px 4px 12px;position:relative}
+.pt+.pt::before{content:"";position:absolute;top:0;left:44px;right:0;height:.5px;background:var(--sep)}
+.pt.active{background:var(--accent-soft)}
+.pt:first-child{border-radius:12px 12px 0 0}
+.pin{width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.pin.start{background:var(--green)}
+.pin.end{background:var(--red)}
+.pt input{flex:1;min-width:0;border:0;background:transparent;outline:none;font-size:16px;padding:9px 0}
+.ib{border:0;background:transparent;color:var(--accent);width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;padding:0}
+.ib:active{background:var(--fill)}
+.ib svg{width:18px;height:18px}
+.ib.red{color:var(--red)}
+.ptfoot{display:flex;gap:18px;justify-content:flex-end;padding:6px 14px 9px;border-top:.5px solid var(--sep)}
+.ptfoot .link{font-size:14px}
+.ptfoot .link.l{margin-right:auto}
+.results{position:absolute;left:8px;right:8px;top:calc(100% + 4px);background:var(--card);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.22),0 0 0 .5px var(--sep);z-index:50;max-height:50vh;overflow-y:auto}
+.res-item{display:block;width:100%;border:0;background:none;text-align:left;padding:10px 14px;font-size:15px;color:var(--fg)}
+.res-item+.res-item{border-top:.5px solid var(--sep)}
+.res-item small{display:block;color:var(--fg2);font-size:13px}
+.res-note{padding:10px 14px;font-size:13px;color:var(--fg2);background:var(--bg)}
+.rcards{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.rcard{border:2px solid transparent;background:var(--card);border-radius:12px;padding:8px 12px;display:flex;flex-direction:column;align-items:flex-start;text-align:left;color:var(--fg);min-width:0}
+.rcard b{font-size:15px;white-space:nowrap}
+.rcard span{font-size:12px;color:var(--fg2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.rcard span.d{color:var(--orange-t)}
+.rcard span.d.good{color:var(--green-t)}
+.rcard.on{border-color:var(--accent)}
+.rstat{font-size:12px;color:var(--fg2);padding:0 4px;display:flex;gap:6px;flex-wrap:wrap}
+.rstat .ok{color:var(--green-t)}
+.rstat .warn{color:var(--orange-t)}
+.pcard{background:var(--card);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:8px}
+.pcard .top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.pcard .big{font-size:44px;font-weight:700;letter-spacing:-.6px;font-variant-numeric:tabular-nums;line-height:1.1}
+.pcard .rng{font-size:13px;color:var(--fg2)}
+.pline{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--fg2)}
+.pline .t{flex:1;min-width:0}
+.pline+.pline,.pcard .top+.pline{border-top:.5px solid var(--sep);padding-top:9px}
+.bd .row{min-height:38px;font-size:14px}
+.bd .row.tot{font-weight:600}
 .vchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .vchips::-webkit-scrollbar{display:none}
-.vchip{flex:0 0 auto;min-width:110px;border:2px solid transparent;background:var(--card);border-radius:12px;padding:8px 12px;display:flex;flex-direction:column;align-items:flex-start;color:var(--fg)}
+.vchip{flex:0 0 auto;min-width:110px;border:2px solid transparent;background:var(--card);border-radius:12px;padding:7px 12px;display:flex;flex-direction:column;align-items:flex-start;color:var(--fg)}
 .vchip b{font-size:15px}
 .vchip small{font-size:12px;color:var(--fg2)}
 .vchip.on{border-color:var(--accent)}
 .vchip.add{border:2px dashed var(--fg3);background:transparent;color:var(--accent);justify-content:center;align-items:center;min-width:80px}
-.price{background:var(--card);border-radius:12px;padding:16px;text-align:center}
-.price .cap{font-size:13px;color:var(--fg2)}
-.price .big{font-size:48px;font-weight:700;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
-.price .rng{font-size:14px;color:var(--fg2)}
-.bd .row{min-height:40px;font-size:15px}
-.bd .row.tot{font-weight:600}
-.bd .row.tot .val{color:var(--fg)}
+.dgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.dbox{background:var(--card);border-radius:10px;padding:6px 10px;display:flex;flex-direction:column}
+.dbox label{font-size:11px;color:var(--fg2)}
+.dbox span{display:flex;align-items:baseline;gap:3px}
+.dbox input{flex:1;width:auto;min-width:0;border:0;background:transparent;outline:none;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;padding:0}
+.dbox em{font-style:normal;font-size:12px;color:var(--fg2);flex:none;white-space:nowrap}
+.foot{position:fixed;left:0;right:0;bottom:var(--tabh);z-index:800;background:var(--bar);border-top:.5px solid var(--sep);padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:10px}
+.foot .fp{display:none}
+.foot .btn{flex:1}
+body.mapfull .foot{display:none}
 
-/* ---------- 電腦版 ---------- */
+/* 手機的滑出面板 */
+.sheetwrap{position:fixed;inset:0;z-index:1500;background:rgba(0,0,0,.35);display:flex;align-items:flex-end}
+.sheet{background:var(--bg);width:100%;max-height:88vh;border-radius:20px 20px 0 0;display:flex;flex-direction:column;animation:up .22s ease}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.sheet .grabber{width:38px;height:5px;border-radius:3px;background:var(--fg3);margin:8px auto 0;flex:none}
+.sheet .sh{display:flex;align-items:center;padding:10px 16px;flex:none}
+.sheet .sh b{flex:1;font-size:17px}
+.sheet .sb{overflow-y:auto;padding:0 16px 12px;display:flex;flex-direction:column;gap:10px}
+.sheet .sf{flex:none;padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:.5px solid var(--sep)}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pick button{border:2px solid transparent;background:var(--card);border-radius:12px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:2px;color:var(--fg)}
+.pick button span{font-size:12px;color:var(--fg2)}
+.pick button.on{border-color:var(--accent)}
+
+/* ---------- 電腦版：左邊面板 ①→④、右邊地圖 ---------- */
 @media (min-width:900px){
   :root{--tabh:0px}
   .tabbar{display:none}
-  .topbar{display:flex;position:sticky;top:0;z-index:1100;background:var(--bar);border-bottom:.5px solid var(--sep);padding:10px 24px;align-items:center;gap:24px}
+  .m-only{display:none!important}
+  .d-only{display:block}
+  .btn.d-only{display:flex}
+  .topbar{display:flex;position:sticky;top:0;z-index:1100;background:var(--bar);border-bottom:.5px solid var(--sep);padding:10px 24px;align-items:center;gap:24px;min-height:57px}
   .topbar .brand{font-size:18px;font-weight:700}
   .topbar .seg{width:auto}
   .topbar .seg button{padding:6px 18px}
-  .topbar .warn{margin-left:auto;font-size:13px;color:var(--orange-t)}
+  .topbar .st{margin-left:auto;display:flex;gap:16px;font-size:13px}
   .page{padding-top:16px;padding-bottom:40px}
-  #v-quote.on{display:flex;align-items:stretch;gap:16px;padding:16px 24px 24px;height:calc(100vh - 57px);height:calc(100dvh - 57px);min-height:560px}
-  #mapcol{position:relative;inset:auto;flex:1;min-width:0;border-radius:12px;overflow:hidden}
-  .sheet{position:relative;height:auto!important;width:400px;flex:none;background:transparent;box-shadow:none;border-radius:0;gap:10px;overflow-y:auto;overscroll-behavior:contain}
-  .grab{display:none}
-  .ptcard{position:relative;top:auto;left:auto;right:auto;max-width:none;margin:0;box-shadow:none;border-radius:12px;z-index:5}
-  .pt:first-child{border-radius:12px 12px 0 0}
-  .sheet-body{overflow:visible;padding:0;flex:none}
-  .sumbar{border-radius:12px;border-top:0;padding:12px 14px;position:sticky;bottom:0;z-index:4;box-shadow:0 -1px 0 var(--sep),0 -8px 16px var(--bg)}
-  .h-mobile{display:none!important}
+  #v-quote.on{display:flex;flex-direction:row-reverse;height:calc(100vh - 57px);height:calc(100dvh - 57px);min-height:560px}
+  #mapcol{flex:1;min-width:0;height:auto}
+  #panel{width:400px;flex:none;display:flex;flex-direction:column;border-right:.5px solid var(--sep);background:var(--bg)}
+  .panel-body{flex:1;overflow-y:auto;padding:12px 14px 16px;gap:8px}
+  .foot{position:static;background:var(--card);padding:12px 14px}
+  .foot .fp{display:flex;flex-direction:column;flex:1;min-width:0}
+  .foot .fp b{font-size:30px;letter-spacing:-.4px;font-variant-numeric:tabular-nums;line-height:1.1}
+  .foot .fp span{font-size:12px;color:var(--fg2)}
+  .foot .btn{flex:none;width:auto;padding:10px 12px;font-size:14px}
+  .pcard .big,.pcard .top{display:none}
+  .pcard .pline{border-top:0!important;padding-top:0!important}
+  .pcard{padding:10px 14px}
+  #custBlock{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  #custBlock .row{min-height:40px;font-size:15px;padding:5px 12px}
+  #custBlock .row input,#custBlock .row select{font-size:15px}
+  #custBlock .row:nth-child(3){grid-column:1 / -1}
+  #custBlock .row:nth-child(2)::before{top:8px;bottom:8px;left:0;right:auto;width:.5px;height:auto}
+  #custBlock .row:nth-child(3)::before{left:12px}
+  #custBlock .row .lbl{flex:none}
+  .vchip{padding:5px 10px}
+  .chip{padding:6px 12px}
+  #fuelWarn{padding:8px 12px;font-size:13px}
 }
+@media (max-width:899px){#fitBtn{display:none}}
 
-/* 報價單預覽、修改頁 */
+/* 報價單預覽、設定頁元件 */
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:2000;display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
 .modal .box{background:var(--bg);border-radius:18px;max-width:440px;width:100%;max-height:100%;display:flex;flex-direction:column;overflow:hidden}
 .modal .box .scroll{overflow-y:auto;padding:14px}
@@ -216,6 +261,8 @@ h1{font-size:32px;font-weight:700;margin:6px 0 10px}
 .hist .cal{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:15px;flex-wrap:wrap}
 .hist .cal input{background:var(--fill);border-radius:8px;padding:6px 10px;width:110px;font-size:15px;border:0;outline:none}
 .hist .act{display:flex;gap:18px;margin-top:10px;flex-wrap:wrap}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 6px;border-radius:5px;background:var(--fill);color:var(--fg2);margin-left:6px;vertical-align:1px}
+.tag.ok{background:var(--green-soft);color:var(--green-t)}
 </style>
 </head>
 <body>
@@ -227,60 +274,95 @@ h1{font-size:32px;font-weight:700;margin:6px 0 10px}
     <button data-tab="history" data-i18n="tHistory">紀錄</button>
     <button data-tab="settings" data-i18n="tSettings">設定</button>
   </nav>
-  <span class="warn hidden" id="topWarn"></span>
+  <span class="st"><span id="topFuel" class="hidden" style="color:var(--orange-t)"></span><span id="topConn"></span></span>
 </header>
 
 <!-- ================= 報價 ================= -->
 <section class="view on" id="v-quote">
-  <div id="mapcol"><div id="map"></div></div>
-  <div class="sheet" id="sheet">
-    <div class="grab" id="grab" role="button" tabindex="0" aria-label="Panel"><span></span></div>
-    <div class="ptcard" id="ptcard">
-      <div id="points"></div>
-      <div class="ptfoot"><button class="link" id="addStop" data-i18n="addStop">＋停靠點</button><button class="link" id="swapPts" data-i18n="swap">⇅ 互換</button></div>
-    </div>
-    <div class="sheet-body" id="sheetBody">
+  <div id="mapcol">
+    <div id="map"></div>
+    <button class="mbtn m-only" id="expandBtn" aria-label="放大地圖">⤢</button>
+    <button class="mbtn hidden" id="shrinkBtn" data-i18n="shrink">✕ 縮小</button>
+    <button class="mbtn" id="fitBtn" data-i18n="fitRoute">⤢ 看整條路線</button>
+    <div id="mapCard" class="hidden"><div class="p"><b id="mcPrice">—</b><span id="mcSub"></span></div><button class="btn" id="mcDone" data-i18n="done">完成</button></div>
+  </div>
+  <div id="panel">
+    <div class="panel-body" id="panelBody">
       <div class="notice warn hidden" id="fuelWarn"></div>
+      <div class="stepn d-only" data-i18n="hWhere">① 去哪裡</div>
+      <div class="ptcard" id="ptcard">
+        <div id="points"></div>
+        <div class="ptfoot"><button class="link l" id="newQuote" data-i18n="newQuote">新報價</button><button class="link" id="addStop" data-i18n="addStop">＋停靠點</button><button class="link" id="swapPts" data-i18n="swap">⇅ 互換</button></div>
+      </div>
+      <div class="stepn d-only" data-i18n="hTrip">② 這一趟</div>
+      <div id="tripSlotD"></div>
+      <div class="stepn d-only" data-i18n="hRoute">③ 選路線</div>
       <div id="routeArea"></div>
-      <div class="sec-h" data-i18n="hTrip">這一趟</div>
-      <div class="vchips" id="vchips"></div>
-      <div class="chips" id="tripChips"></div>
-      <div class="group hidden" id="tripInputs"></div>
-      <div class="sec-h" data-i18n="hDist">距離（可以手動修改）</div>
-      <div class="group">
-        <label class="row"><span class="lbl" data-i18n="kmOut">去程</span><input class="num" type="number" inputmode="decimal" id="kmOut" step="0.1" min="0" placeholder="0"><span class="unit u-km">公里</span></label>
-        <label class="row" id="kmRetRow"><span class="lbl" data-i18n="kmRet">回程</span><input class="num" type="number" inputmode="decimal" id="kmRet" step="0.1" min="0" placeholder="0"><span class="unit u-km">公里</span></label>
-        <label class="row"><span class="lbl" data-i18n="buffer">緩衝（繞路、找路）</span><input class="num" type="number" inputmode="decimal" id="bufferIn" step="1" min="0"><span class="unit">%</span></label>
+      <div class="stepn d-only" data-i18n="hQuote">④ 報價</div>
+      <div class="pcard" id="pcard">
+        <div class="top"><span class="big" id="pTotal">—</span><span class="rng" id="pRange"></span></div>
+        <div class="pline m-only"><span class="t" id="pSummary"></span><button class="link" id="adjustBtn" data-i18n="adjust">調整 ›</button></div>
+        <div class="pline"><span class="t" id="pShort"></span><button class="link" id="bdToggle" aria-expanded="false"></button></div>
+        <div class="group bd hidden" id="breakdown" style="background:var(--bg)"></div>
       </div>
+      <div id="custSlotD"></div>
       <div class="sec-f" id="distNote"></div>
-      <div id="priceArea" class="hidden">
-        <div class="price"><div class="cap" data-i18n="suggest">建議報價</div><div class="big" id="pTotal">Q0</div><div class="rng" id="pRange"></div></div>
-        <div class="sec-h" data-i18n="hBreak">費用明細</div>
-        <div class="group bd" id="breakdown"></div>
-        <div class="sec-h" data-i18n="hCustomer">客戶（選填）</div>
-        <div class="group">
-          <label class="row"><span class="lbl" data-i18n="custName">名字</span><input class="txt" type="text" id="custName" autocomplete="off"></label>
-          <label class="row"><span class="lbl" data-i18n="custPhone">電話</span><input class="txt" type="tel" id="custPhone" autocomplete="off" placeholder="0000 0000"></label>
-          <label class="row"><span class="lbl" data-i18n="validFor">有效期限</span><select id="validDays"></select></label>
-        </div>
-        <div class="grid2" style="margin-top:12px">
-          <button class="btn sec" id="saveBtn" data-i18n="save">儲存</button>
-          <button class="btn sec" id="waBtn" data-i18n="waText">WhatsApp 文字</button>
-          <a class="btn sec" id="wazeBtn" target="_blank" rel="noopener" data-i18n="waze">Waze 導航</a>
-          <a class="btn sec" id="gmBtn" target="_blank" rel="noopener" data-i18n="gmaps">Google 導航</a>
-        </div>
-      </div>
     </div>
-    <div class="sumbar" id="sumbar">
-      <div class="p"><b id="sumPrice">—</b><span id="sumSub"></span></div>
-      <button class="btn" id="docBtn" data-i18n="doc">報價單</button>
+    <div class="foot" id="foot">
+      <div class="fp"><b id="footPrice">—</b><span id="footRange"></span></div>
+      <button class="btn soft" id="saveBtn" data-i18n="save">儲存</button>
+      <button class="btn soft d-only" id="waBtnD">WhatsApp</button>
+      <button class="btn d-only" id="docBtnD" data-i18n="doc">報價單</button>
+      <button class="btn m-only" id="sendBtn" data-i18n="sendBtn">傳給客戶</button>
     </div>
   </div>
 </section>
 
+<!-- 可以搬動的區塊：手機放在滑出面板，電腦放在左邊面板 -->
+<div class="hidden" id="parking">
+  <div id="tripBlock" style="display:flex;flex-direction:column;gap:10px">
+    <div class="vchips" id="vchips"></div>
+    <div class="chips" id="tripChips"></div>
+    <div class="group hidden" id="tripInputs"></div>
+    <div class="dgrid">
+      <div class="dbox"><label for="kmOut" data-i18n="kmOut">去程</label><span><input type="number" inputmode="decimal" id="kmOut" step="0.1" min="0" placeholder="0"><em class="u-km">公里</em></span></div>
+      <div class="dbox" id="kmRetBox"><label for="kmRet" data-i18n="kmRet">回程</label><span><input type="number" inputmode="decimal" id="kmRet" step="0.1" min="0" placeholder="0"><em class="u-km">公里</em></span></div>
+      <div class="dbox"><label for="bufferIn" data-i18n="buffer">緩衝</label><span><input type="number" inputmode="decimal" id="bufferIn" step="1" min="0"><em>%</em></span></div>
+    </div>
+  </div>
+  <div id="custBlock" class="group">
+    <label class="row"><span class="lbl" data-i18n="custName">客戶</span><input class="txt" type="text" id="custName" autocomplete="off" data-i18n-ph="phName"></label>
+    <label class="row"><span class="lbl" data-i18n="custPhone">電話</span><input class="txt" type="tel" id="custPhone" autocomplete="off" data-i18n-ph="phPhone"></label>
+    <label class="row"><span class="lbl" data-i18n="validFor">有效期限</span><select id="validDays"></select></label>
+  </div>
+</div>
+
+<!-- 手機：調整這一趟 -->
+<div class="sheetwrap hidden" id="adjustWrap"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="adjT">
+  <div class="grabber"></div>
+  <div class="sh"><b id="adjT" data-i18n="adjTitle">調整這一趟</b><button class="link" id="adjDone" data-i18n="done">完成</button></div>
+  <div class="sb" id="tripSlotM"></div>
+  <div class="sf" style="display:flex;align-items:baseline;gap:10px"><span style="font-size:14px;color:var(--fg2)" data-i18n="adjAfter">調整後</span><b style="font-size:28px" id="adjPrice">—</b><span style="font-size:13px" id="adjDiff"></span></div>
+</div></div>
+
+<!-- 手機：傳給客戶 -->
+<div class="sheetwrap hidden" id="sendWrap"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sendT">
+  <div class="grabber"></div>
+  <div class="sh"><b id="sendT" data-i18n="sendTitle">傳給客戶</b><button class="link" id="sendCancel" data-i18n="cancel">取消</button></div>
+  <div class="sb">
+    <div id="custSlotM"></div>
+    <div class="stepn" data-i18n="sendWhat">傳什麼</div>
+    <div class="pick" id="sendPick">
+      <button data-k="img" class="on"><b data-i18n="sendImg">報價單圖片</b><span data-i18n="sendImgSub">看起來最正式</span></button>
+      <button data-k="txt"><b data-i18n="sendTxt">文字訊息</b><span data-i18n="sendTxtSub">最快，對方好複製</span></button>
+    </div>
+  </div>
+  <div class="sf"><button class="btn wa" id="sendGo" data-i18n="sendWa">用 WhatsApp 傳送</button></div>
+</div></div>
+
 <!-- ================= 紀錄 ================= -->
 <section class="view" id="v-history"><div class="page">
-  <h1 class="h-mobile" data-i18n="tHistory">紀錄</h1>
+  <h1 class="m-only" data-i18n="tHistory">紀錄</h1>
   <div class="sec-h" id="monthH"></div>
   <div class="stats" id="stats"></div>
   <div class="sec-h" data-i18n="hQuotes">報價紀錄</div>
@@ -312,107 +394,125 @@ h1{font-size:32px;font-weight:700;margin:6px 0 10px}
 const I18N={
 zh:{
  tQuote:'報價',tHistory:'紀錄',tSettings:'設定',
- addStop:'＋停靠點',swap:'⇅ 互換',hTrip:'這一趟',hDist:'距離（可以手動修改）',kmOut:'去程',kmRet:'回程',buffer:'緩衝（繞路、找路）',
- suggest:'建議報價',hBreak:'費用明細',hCustomer:'客戶（選填）',custName:'名字',custPhone:'電話',validFor:'有效期限',
- save:'儲存',saved:'已儲存',waText:'WhatsApp 文字',waze:'Waze 導航',gmaps:'Google 導航',doc:'報價單',close:'關閉',share:'分享',
+ hWhere:'① 去哪裡',hTrip:'② 這一趟',hRoute:'③ 選路線',hQuote:'④ 報價',
+ newQuote:'新報價',addStop:'＋停靠點',swap:'⇅ 互換',kmOut:'去程',kmRet:'回程',buffer:'緩衝',
+ adjust:'調整 ›',details:'明細 ⌄',hideDetails:'收起 ⌃',adjTitle:'調整這一趟',done:'完成',adjAfter:'調整後',
+ sendTitle:'傳給客戶',cancel:'取消',sendWhat:'傳什麼',sendImg:'報價單圖片',sendImgSub:'看起來最正式',sendTxt:'文字訊息',sendTxtSub:'最快，對方好複製',sendWa:'用 WhatsApp 傳送',sendBtn:'傳給客戶',
+ custName:'客戶',custPhone:'電話',validFor:'有效期限',phName:'名字（選填）',phPhone:'填了就直接開他的 WhatsApp',
+ shrink:'✕ 縮小',fitRoute:'⤢ 看整條路線',
+ save:'儲存',saved:'已儲存',doc:'報價單',close:'關閉',share:'分享',download:'下載',
  km:'公里',h:'小時',min:'分',days:'{n} 天',
- phStart:'起點：搜尋地址或貼上定位',phEnd:'終點：搜尋地址或貼上定位',phStop:'停靠點：搜尋地址或貼上定位',
+ phStart:'起點：搜尋地址或貼上定位',phEnd:'終點：要送去哪裡？',phStop:'停靠點：搜尋地址或貼上定位',
  gps:'用目前位置',search:'搜尋',savePlace:'存成常用地點',del:'刪除',
  noResult:'找不到的話，在 Google Maps 長按那個地點，複製座標貼到這裡。',
  shortLink:'這是短網址，網頁讀不到裡面的位置。請在瀏覽器打開它，複製網址列的完整網址，或直接複製座標貼上。',
  searching:'搜尋中…',noGps:'無法取得目前位置，請確認已允許定位',
- hRoutes:'選擇路線',calcing:'計算路線中…',recalc:'重新計算',routeErr:'路線計算失敗（{e}）。可以直接在下面輸入公里數。',
- needPts:'在上方設定起點和終點，就會自動算路線。',
- best:'建議路線',routeN:'路線 {n}',truck:'貨車可走',car:'汽車路線',via:'經 {v}',
- more:'多',less:'少',slower:'慢',faster:'快',fuelMore:'多 Q{q} 油錢',fuelLess:'省 Q{q} 油錢',
- crossOk:'兩個地圖服務只差 {d}%',crossWarn:'兩個地圖服務差 {d}%，請看地圖確認路線',crossFail:'第二個地圖服務沒有回應',
- crossOnly:'只用一個地圖服務（汽車路線）',crossOdd:'道路距離是直線的 {r} 倍，偏高，請看地圖確認',
+ calcing:'計算路線中…',recalc:'重新計算',routeErr:'路線計算失敗（{e}）。可以在「調整」裡直接輸入公里數。',
+ needPts:'輸入終點，就會自動算路線和運費。',
+ best:'建議',routeN:'路線 {n}',via:'經 {v}',
+ more:'+',less:'−',slower:'慢',faster:'快',
+ provTruck:'貨車路線・OpenRouteService',provCar:'汽車路線・OSRM',provCarNoW:'汽車路線・OSRM（還沒連線伺服器）',
+ crossOk:'兩個地圖服務只差 {d}%',crossWarn:'兩個地圖服務差 {d}%，請看地圖確認',crossOdd:'路線是直線的 {r} 倍，請看地圖確認',
+ truckFail:'貨車路線失敗：{e}。這次先用汽車路線。',
+ connOk:'● 貨車路線已連線',connNone:'● 未連線伺服器（汽車路線）',connFail:'● 貨車路線失敗',
+ eOrigin:'連不上伺服器。請確認伺服器網址正確，而且 Cloudflare 的 ALLOWED_ORIGINS 是 {o}',eKey:'金鑰錯誤或失效，請到 Cloudflare 重新貼上 ORS_KEY',eNoKey:'伺服器還沒設定 ORS_KEY',
+ eQuota:'今天的免費次數用完了，明天會恢復',eNoRoute:'找不到貨車可以走的路，可能是車高或總重限制太嚴',eHttp:'伺服器回應錯誤（{s}）',
  distNote:'計算用：去程 {o} 公里{r}。{c}',distRet:'、回程 {r} 公里',calApplied:'已套用校正 ×{f}。',
  bFuelOut:'去程油錢',bFuelRet:'回程油錢',bTerrain:'山路／載重加成',bWear:'車輛耗損',bTime:'行車時間',bWait:'等待時間',bTolls:'過路費',
  bSub:'成本小計',bProfit:'利潤',bNight:'夜間加價',bHoliday:'假日加價',bBulky:'大件加價',bMin:'補到最低收費',bRound:'湊整數',bTotal:'報價',
- fuelLine:'{g} 加侖 × Q{p}',range:'可議價範圍 Q{l} – Q{h}',sumSub:'去 {o} 公里{r}',sumRet:' + 回 {r} 公里',sumEmpty:'設定起點和終點',
+ fuelLine:'{g} 加侖 × Q{p}',range:'議價 Q{l}–{h}',shortLine:'油錢 Q{f} + 利潤 Q{p}',shortLine2:'油錢 Q{f}',withRet:'含回程',noRet:'不含回程',
  fuelOld:'油價已經 {d} 天沒更新，運費可能不準。',fuelGo:'去更新',
- waitH:'預計等待',tollsQ:'過路費',
- vehSub:'{f}・{k} 公里/加侖',addVeh:'＋ 新增',
+ waitH:'預計等待',tollsQ:'過路費',vehSub:'{f}・{k} 公里/加侖',addVeh:'＋ 新增',
  sTrips:'趟數',sKm:'公里數',sRev:'報價總額',sFuel:'油錢',hQuotes:'報價紀錄',
- histEmpty:'還沒有報價紀錄。在報價頁按「儲存」或「報價單」就會出現在這裡。',
+ histEmpty:'還沒有報價紀錄。按「儲存」或「傳給客戶」就會出現在這裡。',
  actualKm:'實際去程',calibrate:'校正',load:'載入（用現在油價重算）',delConfirm:'再按一次刪除',calDone:'已校正，目前系數 ×{f}',actual:'實際 {a} 公里',
  calHint:'跑完一趟後，輸入儀表板上實際跑的去程公里數，按「校正」。累積幾趟之後，算出來的距離會越來越接近實際。',
- docHint:'按「分享」可以直接選 WhatsApp 傳給客戶。',docHintDl:'這個瀏覽器不能直接分享圖片，按「下載」存到手機，再從 WhatsApp 傳送。',download:'下載',
+ docHint:'按「分享」，選 WhatsApp 再選客戶就能傳。',docHintDl:'這個瀏覽器不能直接分享圖片，按「下載」存起來，再從 WhatsApp 傳送。',
  sGQuote:'報價',sGMap:'距離與地圖',sGData:'資料',
- sVeh:'車輛',sFuel:'油價',sFees:'額外費用',sQuote:'報價方式',sDoc:'報價單資料',sCal:'距離校正',sMaps:'地圖服務',sPlaces:'常用地點',sData:'備份與還原',
+ sVeh:'車輛',sFuel:'油價',sFees:'額外費用',sQuote:'報價方式',sDoc:'報價單資料',sCal:'距離校正',sMaps:'地圖服務',sPlaces:'常用地點與起點',sData:'備份與還原',
  nVeh:'{n} 台',nOn:'開了 {n} 項',roundSum:'湊到 Q{n}',roundNone:'不湊整數',docSum:'店名、電話',calSum:'×{f}・{n} 趟',calNoneSum:'還沒校正',
- mapsOk:'已連線',mapsNone:'未設定',nPlaces:'{n} 個',daysOld:'油價 {d} 天沒更新',
+ mapsOk:'已連線',mapsNone:'未設定',mapsFail:'失敗',daysOld:'油價 {d} 天沒更新',
  defVeh:'貨車',vehName:'名稱',fuelType:'油種',kmplL:'油耗（載貨）',kmplE:'油耗（空車）',kmpg:'公里/加侖',vH:'車高',vW:'總重',m:'公尺',t:'公噸',
  vHint:'車高和總重用來避開貨車過不去的路（地圖服務要先連線）。',delVeh:'刪除這台車',
  diesel:'柴油',regular:'普通汽油',super:'高級汽油',updated:'油價日期',fuelToday:'油價已更新，日期設為今天',
  fuelHint:'瓜地馬拉油價每週變動，可以看能源礦業部（MEM）公布的價格。改完按上面的按鈕，日期會變成今天。',
- gCosts:'每趟都會算',gExtras:'加價（報價時再勾選）',feesHint:'點一項進去修改。沒開的項目顯示「關閉」，不會算進報價。',off:'關閉',
+ gCosts:'每趟都會算',gExtras:'加價（報價時在「調整」勾選）',feesHint:'點一項進去修改。沒開的項目顯示「關閉」，不會算進報價。',off:'關閉',
  fProfit:'利潤',fTerrain:'山路／載重油耗',fWear:'車輛耗損保養',fTime:'行車時間',fWait:'等待時間',fMin:'最低收費',fTolls:'過路費',fNight:'夜間',fHoliday:'假日',fBulky:'大件或重貨',
  sumPct:'成本的 {v}%',sumPlus:'+{v}%',sumQkm:'Q{v}／公里',sumQh:'Q{v}／小時',sumQ:'Q{v}',sumTolls:'每趟填金額',
  useFee:'算進報價',howCalc:'怎麼算',pctMode:'成本的百分比',kmMode:'每公里固定金額',example:'舉例',
  exChange:'以 {trip} 這趟為例，報價從 Q{a} 變成 Q{b}。',exSame:'以 {trip} 這趟為例，目前不影響報價（Q{a}）。',exTrip:'42 公里來回',
- exTolls:'過路費每趟不一樣，打開後在報價頁的「這一趟」填金額。',exExtra:'報價時在「這一趟」勾選才會加。',exOff:'（目前關閉）',
+ exTolls:'過路費每趟不一樣，打開後在「調整」裡填金額。',exExtra:'報價時在「調整」勾選才會加。',exOff:'（目前關閉）',
  defBuffer:'預設緩衝',rangePct:'議價範圍',roundTo:'湊整數到',none:'不湊',
  docName:'店名',docPhone:'WhatsApp',docClosing:'結尾一句話',docValid:'預設有效期限',docBreak:'顯示費用明細',docOn:'會印在報價單上（報價單是西班牙文）',
  calOn:'使用校正',calInfo:'已記錄 {n} 趟，目前系數 ×{f}',calNone:'還沒有校正紀錄',calReset:'清除校正紀錄',calHint2:'系數 = 實際公里 ÷ 地圖公里，取最近 10 趟的平均。到「紀錄」輸入實際公里數就會加入。',
- workerUrl:'伺服器網址',workerTest:'測試連線',workerOk:'連線成功，會用貨車路線',workerBad:'連不上伺服器（{e}）',
- mapsHint:'金鑰放在你的 Cloudflare 伺服器裡，手機和網頁都看不到。網址通常寫在 config.js，不用在這裡填；這裡填的會蓋過 config.js。',
- mapsNoWorker:'還沒設定伺服器，目前用免費的 OSRM 汽車路線，也沒有第二個服務可以比對。',
- usage:'今天使用次數',placesEmpty:'在報價頁地點欄位旁按星號就能存。',
+ workerUrl:'伺服器網址',workerTest:'測試貨車路線',testing:'測試中…',workerOk:'成功：可以算貨車路線了',workerBad:'失敗：{e}',
+ fromConfig:'目前用的網址（來自 config.js）：{u}',fromSetting:'目前用的網址（這裡填的）：{u}',noUrl:'還沒有伺服器網址。config.js 和這裡都是空的。',
+ mapsHint:'金鑰放在你的 Cloudflare 伺服器裡，手機和網頁都看不到。這裡填的網址會蓋過 config.js。',
+ usage:'今天使用次數',
+ sStart:'按「新報價」時的起點',startGps:'目前位置（GPS）',startNone:'不自動帶入',isStart:'預設起點',setStart:'設為起點',
+ placesEmpty:'在報價頁地點旁按星號就能存。',sPlacesList:'常用地點',startHint:'按「新報價」會清掉終點，起點自動換成這裡選的。',
  exp:'匯出備份',imp:'匯入備份',expHint:'紀錄只存在這支手機的瀏覽器裡。清除瀏覽器資料或換手機前，先匯出備份檔。',imported:'已匯入備份',importErr:'這個檔案不是正確的備份檔',
  placeSaved:'已存成常用地點：{n}',
 },
 es:{
  tQuote:'Cotizar',tHistory:'Historial',tSettings:'Ajustes',
- addStop:'＋Parada',swap:'⇅ Invertir',hTrip:'Este viaje',hDist:'Distancia (se puede editar)',kmOut:'Ida',kmRet:'Regreso',buffer:'Margen (desvíos)',
- suggest:'Precio sugerido',hBreak:'Detalle de costos',hCustomer:'Cliente (opcional)',custName:'Nombre',custPhone:'Teléfono',validFor:'Validez',
- save:'Guardar',saved:'Guardado',waText:'Texto WhatsApp',waze:'Waze',gmaps:'Google Maps',doc:'Cotización',close:'Cerrar',share:'Compartir',
+ hWhere:'① A dónde',hTrip:'② Este viaje',hRoute:'③ Elegir ruta',hQuote:'④ Precio',
+ newQuote:'Nueva',addStop:'＋Parada',swap:'⇅ Invertir',kmOut:'Ida',kmRet:'Regreso',buffer:'Margen',
+ adjust:'Ajustar ›',details:'Detalle ⌄',hideDetails:'Ocultar ⌃',adjTitle:'Ajustar este viaje',done:'Listo',adjAfter:'Con ajustes',
+ sendTitle:'Enviar al cliente',cancel:'Cancelar',sendWhat:'Qué enviar',sendImg:'Imagen de cotización',sendImgSub:'Se ve más formal',sendTxt:'Mensaje de texto',sendTxtSub:'Más rápido y fácil de copiar',sendWa:'Enviar por WhatsApp',sendBtn:'Enviar al cliente',
+ custName:'Cliente',custPhone:'Teléfono',validFor:'Validez',phName:'Nombre (opcional)',phPhone:'Si lo pones, abre su WhatsApp',
+ shrink:'✕ Reducir',fitRoute:'⤢ Ver toda la ruta',
+ save:'Guardar',saved:'Guardado',doc:'Cotización',close:'Cerrar',share:'Compartir',download:'Descargar',
  km:'km',h:'h',min:'min',days:'{n} días',
- phStart:'Origen: busca dirección o pega ubicación',phEnd:'Destino: busca dirección o pega ubicación',phStop:'Parada: busca dirección o pega ubicación',
+ phStart:'Origen: busca dirección o pega ubicación',phEnd:'Destino: ¿a dónde va?',phStop:'Parada: busca dirección o pega ubicación',
  gps:'Usar mi ubicación',search:'Buscar',savePlace:'Guardar lugar',del:'Eliminar',
  noResult:'Si no aparece, en Google Maps mantén presionado el lugar, copia las coordenadas y pégalas aquí.',
  shortLink:'Es un enlace corto y la página no puede leer la ubicación. Ábrelo en el navegador y copia la dirección completa, o copia las coordenadas.',
  searching:'Buscando…',noGps:'No se pudo obtener tu ubicación; revisa el permiso',
- hRoutes:'Elegir ruta',calcing:'Calculando ruta…',recalc:'Calcular de nuevo',routeErr:'No se pudo calcular la ruta ({e}). Puedes escribir los km abajo.',
- needPts:'Pon origen y destino arriba y la ruta se calcula sola.',
- best:'Ruta sugerida',routeN:'Ruta {n}',truck:'Apta camión',car:'Ruta de carro',via:'por {v}',
- more:'+',less:'−',slower:'más lenta',faster:'más rápida',fuelMore:'Q{q} más de combustible',fuelLess:'Q{q} menos de combustible',
- crossOk:'Los dos mapas difieren solo {d}%',crossWarn:'Los dos mapas difieren {d}%; revisa la ruta',crossFail:'El segundo mapa no respondió',
- crossOnly:'Un solo servicio de mapas (ruta de carro)',crossOdd:'La ruta es {r} veces la línea recta; revísala en el mapa',
+ calcing:'Calculando ruta…',recalc:'Calcular de nuevo',routeErr:'No se pudo calcular la ruta ({e}). Puedes escribir los km en «Ajustar».',
+ needPts:'Escribe el destino y se calculan la ruta y el flete.',
+ best:'Sugerida',routeN:'Ruta {n}',via:'por {v}',
+ more:'+',less:'−',slower:'más lenta',faster:'más rápida',
+ provTruck:'Ruta de camión · OpenRouteService',provCar:'Ruta de carro · OSRM',provCarNoW:'Ruta de carro · OSRM (sin servidor)',
+ crossOk:'Los dos mapas difieren solo {d}%',crossWarn:'Los dos mapas difieren {d}%; revisa el mapa',crossOdd:'La ruta es {r} veces la línea recta; revisa el mapa',
+ truckFail:'Falló la ruta de camión: {e}. Por ahora se usa ruta de carro.',
+ connOk:'● Ruta de camión conectada',connNone:'● Sin servidor (ruta de carro)',connFail:'● Falló la ruta de camión',
+ eOrigin:'No se pudo conectar. Revisa la dirección del servidor y que ALLOWED_ORIGINS en Cloudflare sea {o}',eKey:'La clave no es válida; vuelve a pegar ORS_KEY en Cloudflare',eNoKey:'El servidor no tiene ORS_KEY',
+ eQuota:'Se acabaron los usos gratis de hoy; mañana se renuevan',eNoRoute:'No hay ruta para camión; quizá la altura o el peso son muy restrictivos',eHttp:'Error del servidor ({s})',
  distNote:'Se usa: ida {o} km{r}. {c}',distRet:', regreso {r} km',calApplied:'Calibración ×{f} aplicada.',
  bFuelOut:'Combustible ida',bFuelRet:'Combustible regreso',bTerrain:'Recargo montaña/carga',bWear:'Desgaste',bTime:'Tiempo de manejo',bWait:'Tiempo de espera',bTolls:'Peajes',
  bSub:'Subtotal costos',bProfit:'Ganancia',bNight:'Recargo nocturno',bHoliday:'Recargo feriado',bBulky:'Recargo carga grande',bMin:'Ajuste a tarifa mínima',bRound:'Redondeo',bTotal:'Precio',
- fuelLine:'{g} gal × Q{p}',range:'Rango para negociar Q{l} – Q{h}',sumSub:'Ida {o} km{r}',sumRet:' + regreso {r} km',sumEmpty:'Pon origen y destino',
+ fuelLine:'{g} gal × Q{p}',range:'Negociar Q{l}–{h}',shortLine:'Combustible Q{f} + ganancia Q{p}',shortLine2:'Combustible Q{f}',withRet:'con regreso',noRet:'sin regreso',
  fuelOld:'Los precios tienen {d} días sin actualizar; el flete puede salir mal.',fuelGo:'Actualizar',
- waitH:'Espera estimada',tollsQ:'Peajes',
- vehSub:'{f} · {k} km/gal',addVeh:'＋ Agregar',
+ waitH:'Espera estimada',tollsQ:'Peajes',vehSub:'{f} · {k} km/gal',addVeh:'＋ Agregar',
  sTrips:'Viajes',sKm:'Kilómetros',sRev:'Total cotizado',sFuel:'Combustible',hQuotes:'Cotizaciones',
- histEmpty:'Aún no hay cotizaciones. Toca «Guardar» o «Cotización» y aparecerán aquí.',
+ histEmpty:'Aún no hay cotizaciones. Toca «Guardar» o «Enviar al cliente» y aparecerán aquí.',
  actualKm:'Ida real',calibrate:'Calibrar',load:'Cargar (con precios actuales)',delConfirm:'Toca otra vez para borrar',calDone:'Calibrado, factor ×{f}',actual:'real {a} km',
  calHint:'Después del viaje, escribe los km reales de ida y toca «Calibrar». Con unos viajes la distancia se acerca cada vez más a la real.',
- docHint:'Toca «Compartir» y elige WhatsApp para enviarla al cliente.',docHintDl:'Este navegador no puede compartir imágenes. Toca «Descargar» y envíala desde WhatsApp.',download:'Descargar',
+ docHint:'Toca «Compartir», elige WhatsApp y luego el cliente.',docHintDl:'Este navegador no puede compartir imágenes. Toca «Descargar» y envíala desde WhatsApp.',
  sGQuote:'Cotización',sGMap:'Distancia y mapas',sGData:'Datos',
- sVeh:'Vehículos',sFuel:'Combustible',sFees:'Cargos extra',sQuote:'Forma de cotizar',sDoc:'Datos de la cotización',sCal:'Calibración',sMaps:'Servicio de mapas',sPlaces:'Lugares frecuentes',sData:'Respaldo',
+ sVeh:'Vehículos',sFuel:'Combustible',sFees:'Cargos extra',sQuote:'Forma de cotizar',sDoc:'Datos de la cotización',sCal:'Calibración',sMaps:'Servicio de mapas',sPlaces:'Lugares y origen',sData:'Respaldo',
  nVeh:'{n}',nOn:'{n} activos',roundSum:'a Q{n}',roundNone:'sin redondeo',docSum:'nombre, teléfono',calSum:'×{f} · {n} viajes',calNoneSum:'sin calibrar',
- mapsOk:'Conectado',mapsNone:'Sin configurar',nPlaces:'{n}',daysOld:'Precios con {d} días',
+ mapsOk:'Conectado',mapsNone:'Sin configurar',mapsFail:'Falló',daysOld:'Precios con {d} días',
  defVeh:'Camión',vehName:'Nombre',fuelType:'Combustible',kmplL:'Rendimiento cargado',kmplE:'Rendimiento vacío',kmpg:'km/gal',vH:'Altura',vW:'Peso total',m:'m',t:'t',
  vHint:'La altura y el peso evitan calles donde no pasa el camión (requiere el servicio de mapas conectado).',delVeh:'Eliminar vehículo',
  diesel:'Diésel',regular:'Regular',super:'Súper',updated:'Fecha de precios',fuelToday:'Precios actualizados hoy',
  fuelHint:'Los precios cambian cada semana; revisa los del Ministerio de Energía y Minas (MEM). Después toca el botón para poner la fecha de hoy.',
- gCosts:'Se cobran en cada viaje',gExtras:'Recargos (se marcan al cotizar)',feesHint:'Toca un cargo para cambiarlo. Los apagados dicen «Apagado» y no se cobran.',off:'Apagado',
+ gCosts:'Se cobran en cada viaje',gExtras:'Recargos (se marcan en «Ajustar»)',feesHint:'Toca un cargo para cambiarlo. Los apagados dicen «Apagado» y no se cobran.',off:'Apagado',
  fProfit:'Ganancia',fTerrain:'Montaña o carga pesada',fWear:'Desgaste y mantenimiento',fTime:'Tiempo de manejo',fWait:'Tiempo de espera',fMin:'Tarifa mínima',fTolls:'Peajes',fNight:'Nocturno',fHoliday:'Feriado',fBulky:'Carga grande o pesada',
  sumPct:'{v}% del costo',sumPlus:'+{v}%',sumQkm:'Q{v}/km',sumQh:'Q{v}/hora',sumQ:'Q{v}',sumTolls:'monto por viaje',
  useFee:'Incluir en el precio',howCalc:'Cómo se calcula',pctMode:'% del costo',kmMode:'Monto por km',example:'Ejemplo',
  exChange:'Para {trip}, el precio pasa de Q{a} a Q{b}.',exSame:'Para {trip}, ahora no cambia el precio (Q{a}).',exTrip:'un viaje de 42 km ida y vuelta',
- exTolls:'Los peajes cambian en cada viaje; al activarlo escribe el monto en «Este viaje».',exExtra:'Solo se suma si lo marcas en «Este viaje».',exOff:'(Ahora apagado)',
+ exTolls:'Los peajes cambian en cada viaje; al activarlo escribe el monto en «Ajustar».',exExtra:'Solo se suma si lo marcas en «Ajustar».',exOff:'(Ahora apagado)',
  defBuffer:'Margen por defecto',rangePct:'Rango para negociar',roundTo:'Redondear a',none:'No',
  docName:'Nombre del negocio',docPhone:'WhatsApp',docClosing:'Frase final',docValid:'Validez por defecto',docBreak:'Mostrar detalle de costos',docOn:'Sale en la cotización (en español)',
  calOn:'Usar calibración',calInfo:'{n} viajes, factor ×{f}',calNone:'Aún no hay calibración',calReset:'Borrar calibración',calHint2:'Factor = km reales ÷ km del mapa, promedio de los últimos 10 viajes. Se agrega al calibrar en el Historial.',
- workerUrl:'Dirección del servidor',workerTest:'Probar conexión',workerOk:'Conectado; usa rutas de camión',workerBad:'No se pudo conectar ({e})',
- mapsHint:'La clave está guardada en tu servidor de Cloudflare; no aparece en el teléfono ni en la página. Normalmente la dirección va en config.js; lo que escribas aquí la reemplaza.',
- mapsNoWorker:'Sin servidor configurado: se usan rutas de carro gratis de OSRM y no hay segundo servicio para comparar.',
- usage:'Usos de hoy',placesEmpty:'Toca la estrella junto a un lugar en Cotizar para guardarlo.',
+ workerUrl:'Dirección del servidor',workerTest:'Probar ruta de camión',testing:'Probando…',workerOk:'Listo: ya calcula rutas de camión',workerBad:'Falló: {e}',
+ fromConfig:'Dirección en uso (de config.js): {u}',fromSetting:'Dirección en uso (escrita aquí): {u}',noUrl:'No hay dirección del servidor. config.js y este campo están vacíos.',
+ mapsHint:'La clave está en tu servidor de Cloudflare; no aparece en el teléfono ni en la página. Lo que escribas aquí reemplaza a config.js.',
+ usage:'Usos de hoy',
+ sStart:'Origen al tocar «Nueva»',startGps:'Mi ubicación (GPS)',startNone:'No poner origen',isStart:'Origen',setStart:'Usar como origen',
+ placesEmpty:'Toca la estrella junto a un lugar en Cotizar para guardarlo.',sPlacesList:'Lugares frecuentes',startHint:'«Nueva» borra el destino y pone como origen lo que elijas aquí.',
  exp:'Exportar respaldo',imp:'Importar respaldo',expHint:'El historial vive solo en el navegador de este teléfono. Exporta un respaldo antes de borrar datos o cambiar de teléfono.',imported:'Respaldo importado',importErr:'Ese archivo no es un respaldo válido',
  placeSaved:'Lugar guardado: {n}',
 }};
@@ -432,7 +532,8 @@ const DEFAULTS={
   workerUrl:'',
   doc:{name:'',phone:'',closing:'Gracias por su preferencia',validDays:3,showBreakdown:false},quoteNo:0,
   usage:{date:'',ors:0,osrm:0,nom:0},
-  places:[]
+  places:[],start:'gps',
+  sendKind:'img'
 };
 function merge(def,src){
   if(Array.isArray(def))return Array.isArray(src)?src:def;
@@ -440,15 +541,15 @@ function merge(def,src){
   return src===undefined||src===null?def:src;
 }
 let S=merge(DEFAULTS,LS.get('fgt_settings',{}));
-S.vehicles.forEach(v=>{if(v.name==='Camión')v.name=''});   // v1 的預設車名改成跟著語言
-delete S.keys;                                              // v1 存在手機的金鑰不再使用
+S.vehicles.forEach(v=>{if(v.name==='Camión')v.name=''});delete S.keys;
 let H=LS.get('fgt_history',[]);
 const saveS=()=>LS.set('fgt_settings',S),saveH=()=>LS.set('fgt_history',H);
-let T=LS.get('fgt_trip',null)||{points:[{lat:14.6417,lng:-90.5133,text:'Zona 1, Ciudad de Guatemala'},{lat:14.5586,lng:-90.7295,text:'Antigua Guatemala'}],ret:true,terrain:false,night:false,holiday:false,bulky:false,waitH:0,tolls:0};
+let T=LS.get('fgt_trip',null)||{points:[{lat:null,lng:null,text:''},{lat:null,lng:null,text:''}],ret:true,terrain:false,night:false,holiday:false,bulky:false,waitH:0,tolls:0,fresh:true};
 T.points=T.points.map(p=>({lat:p.lat??null,lng:p.lng??null,text:p.text||''}));
-Object.assign(T,{routes:[],sel:0,retRoute:null,cross:null,savedId:null,busy:false,err:''});
+Object.assign(T,{routes:[],sel:0,retRoute:null,cross:null,savedId:null,busy:false,err:'',truckErr:''});
 const saveT=()=>{const {points,ret,terrain,night,holiday,bulky,waitH,tolls}=T;LS.set('fgt_trip',{points,ret,terrain,night,holiday,bulky,waitH,tolls})};
-let active=0;
+let active=1;
+let conn={state:'unknown',msg:''};   // ok / fail / none / unknown
 
 /* ============================== 小工具 ============================== */
 const t=(k,v)=>{let s=I18N[S.lang]&&I18N[S.lang][k];if(s==null)s=I18N.zh[k];if(s==null)s=k;if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s};
@@ -461,15 +562,16 @@ const fmtQ=n=>'Q'+(Math.round(n*100)/100).toLocaleString('en-US',{minimumFractio
 const fmtQ0=n=>'Q'+Math.round(n).toLocaleString('en-US');
 const fmtN=n=>String(Math.round(n*100)/100);
 const fmtDur=sec=>{const m=Math.round(sec/60),h=Math.floor(m/60),mm=m%60;return h?`${h} ${t('h')} ${mm} ${t('min')}`:`${mm} ${t('min')}`};
-function toast(m){const el=$('#toast');el.textContent=m;el.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove('show'),2600)}
+function toast(m,ms){const el=$('#toast');el.textContent=m;el.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>{el.classList.remove('show');setTimeout(()=>{if(!el.classList.contains('show'))el.textContent=''},400)},ms||2600)}
 const veh=()=>S.vehicles.find(v=>v.id===S.vehicleId)||S.vehicles[0];
 const vName=v=>v.name||t('defVeh');
 const isDesk=()=>matchMedia('(min-width:900px)').matches;
-const workerUrl=()=>(S.workerUrl||(window.FLETE_CONFIG&&window.FLETE_CONFIG.workerUrl)||'').trim().replace(/\/+$/,'');
+const cfgUrl=()=>((window.FLETE_CONFIG&&window.FLETE_CONFIG.workerUrl)||'').trim().replace(/\/+$/,'');
+const workerUrl=()=>((S.workerUrl||'').trim()||cfgUrl()).replace(/\/+$/,'');
 const short=s=>(s||'').split(',')[0].trim();
 function bump(k){if(S.usage.date!==todayStr())S.usage={date:todayStr(),ors:0,osrm:0,nom:0};S.usage[k]=(S.usage[k]||0)+1;saveS()}
-function cacheGet(k){return LS.get('fgt_cache2',{})[k]}
-function cacheSet(k,v){const c=LS.get('fgt_cache2',{});c[k]=v;const ks=Object.keys(c);if(ks.length>40)delete c[ks[0]];LS.set('fgt_cache2',c)}
+function cacheGet(k){return LS.get('fgt_cache3',{})[k]}
+function cacheSet(k,v){const c=LS.get('fgt_cache3',{});c[k]=v;const ks=Object.keys(c);if(ks.length>40)delete c[ks[0]];LS.set('fgt_cache3',c)}
 function fuelDays(){return Math.floor((Date.now()-new Date(S.prices.updated+'T00:00:00').getTime())/864e5)}
 const IC={
  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>',
@@ -490,12 +592,28 @@ function parseCoords(text){
 const isShortLink=s=>/(maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs|waze\.com\/ul\/h)/i.test(s);
 
 /* ============================== 地圖服務 ============================== */
+/* 把各種失敗翻成看得懂的原因 */
+function errReason(status,body){
+  const b=String(body||'');
+  if(status===0)return t('eOrigin',{o:location.origin});
+  if(/ORS_KEY/.test(b))return t('eNoKey');
+  if(status===429||/quota|limit exceeded/i.test(b))return t('eQuota');
+  if(status===401||(status===403&&/disallowed|api key|token/i.test(b)))return t('eKey');
+  if(status===403)return t('eOrigin',{o:location.origin});
+  if(/2009|2010|routable point|could not find/i.test(b))return t('eNoRoute');
+  return t('eHttp',{s:status});
+}
+class RouteError extends Error{constructor(msg){super(msg);this.reason=msg}}
+async function wfetch(path,opt){
+  let r;try{r=await fetch(workerUrl()+path,opt)}catch(e){throw new RouteError(errReason(0))}
+  if(!r.ok){const body=await r.text().catch(()=>'');const err=new RouteError(errReason(r.status,body));err.status=r.status;err.body=body;throw err}
+  return r.json();
+}
 async function geocode(q){
   const out=[],jobs=[];
   jobs.push((async()=>{bump('nom');const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=gt&accept-language=es&q='+encodeURIComponent(q));
     if(!r.ok)return;(await r.json()).forEach(x=>out.push({lat:+x.lat,lng:+x.lon,name:x.display_name.split(',').slice(0,2).join(','),full:x.display_name}))})().catch(()=>{}));
-  const w=workerUrl();
-  if(w)jobs.push((async()=>{bump('ors');const r=await fetch(w+'/ors/geocode?text='+encodeURIComponent(q));if(!r.ok)return;const j=await r.json();
+  if(workerUrl())jobs.push((async()=>{bump('ors');const j=await wfetch('/ors/geocode?text='+encodeURIComponent(q));
     (j.features||[]).forEach(f=>out.push({lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0],name:f.properties.name||f.properties.label,full:f.properties.label}))})().catch(()=>{}));
   await Promise.all(jobs);
   const seen=[];return out.filter(a=>{if(seen.some(b=>Math.abs(b.lat-a.lat)<5e-4&&Math.abs(b.lng-a.lng)<5e-4))return false;seen.push(a);return true}).slice(0,7);
@@ -507,16 +625,16 @@ async function routeORS(pts,alts){
   const rs={};if(num(v.height)>0)rs.height=num(v.height);if(num(v.weight)>0)rs.weight=num(v.weight);if(Object.keys(rs).length)body.options.profile_params={restrictions:rs};
   if(alts&&pts.length===2)body.alternative_routes={target_count:3,weight_factor:1.6,share_factor:0.6};
   bump('ors');
-  const r=await fetch(workerUrl()+'/ors/directions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  if(!r.ok){if(body.alternative_routes)return routeORS(pts,false);let m='';try{const j=await r.json();m=(j.error&&(j.error.message||j.error))||''}catch(e){}throw new Error('OpenRouteService '+r.status+(m?' '+m:''))}
-  const j=await r.json();
-  return j.features.map(f=>({km:f.properties.summary.distance/1000,sec:f.properties.summary.duration,coords:f.geometry.coordinates.map(c=>[c[1],c[0]]),provider:'OpenRouteService',truck:true,
+  let j;
+  try{j=await wfetch('/ors/directions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}
+  catch(e){if(body.alternative_routes&&e.status&&e.status!==403&&e.status!==401&&e.status!==429)return routeORS(pts,false);throw e}
+  return j.features.map(f=>({km:f.properties.summary.distance/1000,sec:f.properties.summary.duration,coords:f.geometry.coordinates.map(c=>[c[1],c[0]]),provider:'ors',
     via:topRoads((f.properties.segments||[]).flatMap(s=>(s.steps||[]).map(st=>[st.name,st.distance])))}));
 }
 async function routeOSRM(pts,alts){
   const u='https://router.project-osrm.org/route/v1/driving/'+pts.map(p=>p.lng+','+p.lat).join(';')+'?overview=full&geometries=geojson&alternatives='+(alts&&pts.length===2?'3':'false');
   bump('osrm');const r=await fetch(u);if(!r.ok)throw new Error('OSRM '+r.status);const j=await r.json();if(j.code!=='Ok')throw new Error('OSRM '+j.code);
-  return j.routes.map(x=>({km:x.distance/1000,sec:x.duration,coords:x.geometry.coordinates.map(c=>[c[1],c[0]]),provider:'OSRM',truck:false,
+  return j.routes.map(x=>({km:x.distance/1000,sec:x.duration,coords:x.geometry.coordinates.map(c=>[c[1],c[0]]),provider:'osrm',
     via:topRoads((x.legs||[]).flatMap(l=>(l.summary||'').split(',').map(s=>[s,1])))}));
 }
 async function route(p,pts,alts){
@@ -524,20 +642,26 @@ async function route(p,pts,alts){
   const c=cacheGet(k);if(c)return c;const res=await(p==='ors'?routeORS:routeOSRM)(pts,alts);cacheSet(k,res);return res;
 }
 function haversine(a,b){const R=6371,d=Math.PI/180;const x=Math.sin((b.lat-a.lat)*d/2)**2+Math.cos(a.lat*d)*Math.cos(b.lat*d)*Math.sin((b.lng-a.lng)*d/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+function setConn(state,msg){conn={state,msg:msg||''};renderConn()}
+function renderConn(){
+  const el=$('#topConn');const st=workerUrl()?conn.state:'none';
+  el.textContent=st==='ok'?t('connOk'):st==='fail'?t('connFail'):st==='none'?t('connNone'):'';
+  el.style.color=st==='ok'?'var(--green-t)':st==='fail'?'var(--orange-t)':'var(--fg2)';
+  el.title=conn.msg||'';
+}
 
 /* ============================== 地圖 ============================== */
-let map=null,markers=[],routeLayer=null,labelLayer=null;
+let map=null,markers=[],routeLayer=null,labelLayer=null,routeLines=[];
 function initMap(){
-  if(typeof L==='undefined'){$('#map').innerHTML='<div class="empty">'+esc(t('routeErr',{e:'Leaflet'}))+'</div>';return}
+  if(typeof L==='undefined'){$('#map').innerHTML='<div class="empty">Map</div>';return}
   map=L.map('map',{zoomControl:false}).setView([14.6,-90.55],10);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
   routeLayer=L.layerGroup().addTo(map);labelLayer=L.layerGroup().addTo(map);
   map.on('click',e=>{setPoint(active,e.latlng.lat,e.latlng.lng,null,true)});
 }
 function fitPad(){
-  if(isDesk())return{paddingTopLeft:[40,40],paddingBottomRight:[40,40]};
-  const top=$('#ptcard').getBoundingClientRect().bottom+16;const sh=$('#sheet').offsetHeight+16;
-  return{paddingTopLeft:[30,top],paddingBottomRight:[30,Math.min(sh,innerHeight*0.6)]};
+  if(document.body.classList.contains('mapfull'))return{paddingTopLeft:[30,80],paddingBottomRight:[30,140]};
+  return isDesk()?{paddingTopLeft:[50,50],paddingBottomRight:[50,70]}:{paddingTopLeft:[30,50],paddingBottomRight:[60,40]};
 }
 const pinCls=i=>i===0?'start':i===T.points.length-1?'end':'';
 const pinColor=i=>i===0?'#34C759':i===T.points.length-1?'#FF3B30':'#007AFF';
@@ -547,9 +671,13 @@ function drawMarkers(fit){
   T.points.forEach((p,i)=>{if(p.lat==null)return;
     const m=L.marker([p.lat,p.lng],{draggable:true,icon:L.divIcon({className:'',html:`<div class="mk" style="background:${pinColor(i)}"><span>${pinLabel(i)}</span></div>`,iconSize:[28,28],iconAnchor:[14,28]})}).addTo(map);
     m.on('dragend',()=>{const ll=m.getLatLng();setPoint(i,ll.lat,ll.lng,null,true)});markers.push(m)});
-  if(fit){const ll=T.points.filter(p=>p.lat!=null).map(p=>[p.lat,p.lng]);if(ll.length>1)map.fitBounds(ll,fitPad());else if(ll.length)map.setView(ll[0],14)}
+  if(fit)fitAll();
 }
-/* 找路線上離其他路線最遠的點放標籤，像 Google Maps 一樣不會疊在一起 */
+function fitAll(){
+  if(!map)return;
+  if(T.routes.length){map.fitBounds(L.featureGroup(T.routes.map(r=>L.polyline(r.coords))).getBounds(),fitPad());return}
+  const ll=T.points.filter(p=>p.lat!=null).map(p=>[p.lat,p.lng]);if(ll.length>1)map.fitBounds(ll,fitPad());else if(ll.length)map.setView(ll[0],13);
+}
 function labelPoint(r,others){
   const c=r.coords;if(!others.length||c.length<3)return c[Math.floor(c.length/2)];
   const step=Math.max(1,Math.floor(c.length/60));let best=c[Math.floor(c.length/2)],bd=-1;
@@ -559,20 +687,22 @@ function labelPoint(r,others){
   return best;
 }
 function drawRoutes(fit){
-  if(!map)return;routeLayer.clearLayers();labelLayer.clearLayers();
+  if(!map)return;routeLayer.clearLayers();labelLayer.clearLayers();routeLines=[];
   const css=getComputedStyle(document.documentElement);const col=(k,d)=>css.getPropertyValue(k).trim()||d;
   if(T.retRoute&&T.ret&&T.routes.length)L.polyline(T.retRoute.coords,{color:col('--green','#34C759'),weight:3,opacity:.85,dashArray:'6 8',interactive:false}).addTo(routeLayer);
   T.routes.forEach((r,i)=>{if(i===T.sel)return;
-    L.polyline(r.coords,{color:col('--alt-case','#fff'),weight:10,opacity:1}).on('click',()=>selectRoute(i)).addTo(routeLayer);
-    L.polyline(r.coords,{color:col('--alt','#9AA9BC'),weight:6,opacity:1}).on('click',()=>selectRoute(i)).addTo(routeLayer)});
+    const a=L.polyline(r.coords,{color:col('--alt-case','#fff'),weight:10,opacity:1}).on('click',()=>selectRoute(i)).addTo(routeLayer);
+    const b=L.polyline(r.coords,{color:col('--alt','#9AA9BC'),weight:6,opacity:1}).on('click',()=>selectRoute(i)).addTo(routeLayer);routeLines[i]=[a,b]});
   const s=T.routes[T.sel];
-  if(s){L.polyline(s.coords,{color:col('--route-case','#0B57D0'),weight:11,opacity:1,interactive:false}).addTo(routeLayer);L.polyline(s.coords,{color:col('--route','#4C8DF6'),weight:7,opacity:1,interactive:false}).addTo(routeLayer)}
+  if(s){const a=L.polyline(s.coords,{color:col('--route-case','#0B57D0'),weight:11,opacity:1,interactive:false}).addTo(routeLayer);
+    const b=L.polyline(s.coords,{color:col('--route','#4C8DF6'),weight:7,opacity:1,interactive:false}).addTo(routeLayer);routeLines[T.sel]=[a,b]}
   T.routes.forEach((r,i)=>{
     const p=T.routes.length>1?labelPoint(r,T.routes.filter((_,j)=>j!==i)):r.coords[Math.floor(r.coords.length/2)];
-    const icon=L.divIcon({className:'',iconSize:null,html:`<div class="rlab${i===T.sel?' on':''}">${esc(fmtDur(r.sec))}<small>${r1(r.km)} ${esc(t('km'))}${i===0&&T.routes.length>1?' · '+esc(t('best')):''}</small></div>`});
+    const icon=L.divIcon({className:'',iconSize:null,html:`<div class="rlab${i===T.sel?' on':''}">${esc(fmtDur(r.sec))}<small>${r1(r.km)} ${esc(t('km'))}</small></div>`});
     L.marker(p,{icon,zIndexOffset:i===T.sel?1000:500}).on('click',()=>selectRoute(i)).addTo(labelLayer)});
-  if(fit&&s){const b=L.featureGroup(T.routes.map(r=>L.polyline(r.coords))).getBounds();map.fitBounds(b,fitPad())}
+  if(fit&&s)fitAll();
 }
+function hoverRoute(i,on){const l=routeLines[i];if(!l||i===T.sel)return;l[0].setStyle({weight:on?14:10});l[1].setStyle({weight:on?9:6,color:on?'#6E8FB8':getComputedStyle(document.documentElement).getPropertyValue('--alt').trim()||'#9AA9BC'});if(on)l[0].bringToFront(),l[1].bringToFront()}
 
 /* ============================== 地點欄位 ============================== */
 function renderPoints(){
@@ -592,7 +722,7 @@ function renderPoints(){
     inp.addEventListener('input',()=>{if(!inp.value.trim())showPlaces(i);else closeResults()});
     inp.addEventListener('paste',()=>setTimeout(()=>{if(parseCoords(inp.value)||isShortLink(inp.value))lookup(i)},40));
     row.querySelectorAll('[data-a]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();active=i;const a=b.dataset.a;
-      if(a==='go')lookup(i);else if(a==='gps')useGPS();else if(a==='star')savePlace(i);else if(a==='del'){T.points.splice(i,1);active=0;changed(true)}}));
+      if(a==='go')lookup(i);else if(a==='gps')useGPS(0);else if(a==='star')savePlace(i);else if(a==='del'){T.points.splice(i,1);active=0;changed(true)}}));
   });
 }
 let resBox=null;
@@ -620,13 +750,23 @@ async function setPoint(i,lat,lng,name,rev){
   changed(true);
   if(rev){const n=await reverse(lat,lng);if(n&&T.points[i]&&T.points[i].lat===lat){T.points[i].text=n;saveT();const el=$('#pt-'+i);if(el)el.value=n}}
 }
-function useGPS(){if(!navigator.geolocation){toast(t('noGps'));return}
-  navigator.geolocation.getCurrentPosition(p=>setPoint(0,p.coords.latitude,p.coords.longitude,null,true),()=>toast(t('noGps')),{enableHighAccuracy:true,timeout:15000})}
+function useGPS(i,quiet){if(!navigator.geolocation){if(!quiet)toast(t('noGps'));return}
+  navigator.geolocation.getCurrentPosition(p=>setPoint(i,p.coords.latitude,p.coords.longitude,null,true),()=>{if(!quiet)toast(t('noGps'))},{enableHighAccuracy:true,timeout:15000})}
 function savePlace(i){const p=T.points[i];if(!p||p.lat==null)return;const name=short(p.text).slice(0,30)||pinLabel(i);
-  if(!S.places.some(x=>Math.abs(x.lat-p.lat)<1e-5&&Math.abs(x.lng-p.lng)<1e-5)){S.places.push({id:uid(),name,lat:p.lat,lng:p.lng});saveS()}toast(t('placeSaved',{n:name}))}
+  if(!S.places.some(x=>Math.abs(x.lat-p.lat)<1e-5&&Math.abs(x.lng-p.lng)<1e-5)){const id=uid();S.places.push({id,name,lat:p.lat,lng:p.lng});if(i===0&&S.start==='gps'&&S.places.length===1)S.start=id;saveS()}toast(t('placeSaved',{n:name}))}
+/* 新報價：清掉終點和停靠點，起點換成預設 */
+function newQuote(){
+  const pl=S.places.find(p=>p.id===S.start);
+  T.points=[pl?{lat:pl.lat,lng:pl.lng,text:pl.name}:{lat:null,lng:null,text:''},{lat:null,lng:null,text:''}];
+  Object.assign(T,{terrain:false,night:false,holiday:false,bulky:false,waitH:0,tolls:0});
+  $('#custName').value='';$('#custPhone').value='';$('#validDays').value=String(num(S.doc.validDays)||3);
+  active=pl?1:0;changed(true);renderTrip();
+  if(!pl&&S.start==='gps')useGPS(0,true);
+  setTimeout(()=>{const el=$('#pt-'+active);if(el&&isDesk())el.focus()},60);
+}
 let calcTimer=null;
 function changed(fit){
-  Object.assign(T,{routes:[],retRoute:null,cross:null,sel:0,savedId:null,err:''});
+  Object.assign(T,{routes:[],retRoute:null,cross:null,sel:0,savedId:null,err:'',truckErr:''});
   $('#kmOut').value='';$('#kmRet').value='';
   saveT();renderPoints();drawMarkers(fit!==false);drawRoutes(false);renderRouteArea();recompute();
   clearTimeout(calcTimer);if(T.points.length>=2&&T.points.every(p=>p.lat!=null))calcTimer=setTimeout(calc,350);
@@ -635,48 +775,47 @@ function changed(fit){
 /* ============================== 計算路線 ============================== */
 async function calc(){
   const pts=T.points;if(pts.length<2||pts.some(p=>p.lat==null))return;
-  T.busy=true;T.err='';renderRouteArea();
+  T.busy=true;T.err='';T.truckErr='';renderRouteArea();
   try{
-    let routes;
-    if(workerUrl()){try{routes=await route('ors',pts,true)}catch(e){routes=await route('osrm',pts,true);toast(e.message)}}
-    else routes=await route('osrm',pts,true);
+    let routes=null;
+    if(workerUrl()){
+      try{routes=await route('ors',pts,true);setConn('ok')}
+      catch(e){T.truckErr=e.reason||e.message;setConn('fail',T.truckErr)}
+    }else setConn('none');
+    if(!routes)routes=await route('osrm',pts,true);
     T.routes=routes;T.sel=0;
-    const main=routes[0].provider==='OpenRouteService'?'ors':'osrm';
+    const main=routes[0].provider;
     try{T.retRoute=(await route(main,[pts[pts.length-1],pts[0]],false))[0]}catch(e){T.retRoute=null}
-    if(main==='ors'){try{const c=await route('osrm',pts,false);T.cross={ok:true,km:c[0].km}}catch(e){T.cross={ok:false}}}else T.cross=null;
+    if(main==='ors'){try{const c=await route('osrm',pts,false);T.cross={ok:true,km:c[0].km}}catch(e){T.cross=null}}else T.cross=null;
     $('#kmOut').value=r1(routes[0].km);$('#kmRet').value=T.retRoute?r1(T.retRoute.km):r1(routes[0].km);
-  }catch(e){T.err=e.message;T.routes=[]}
+  }catch(e){T.err=e.reason||e.message;T.routes=[]}
   T.busy=false;renderRouteArea();drawRoutes(true);recompute();
 }
 function selectRoute(i){if(!T.routes[i])return;T.sel=i;T.savedId=null;$('#kmOut').value=r1(T.routes[i].km);renderRouteArea();drawRoutes(false);recompute()}
-function crossInfo(){
-  const r=T.routes[T.sel];if(!r)return null;let straight=0;for(let i=1;i<T.points.length;i++)straight+=haversine(T.points[i-1],T.points[i]);
-  const ratio=straight>0?r.km/straight:1;
-  if(ratio>2.5&&straight>2)return{cls:'warn',txt:t('crossOdd',{r:ratio.toFixed(1)})};
-  if(T.cross&&T.cross.ok){const d=Math.abs(r.km-T.cross.km)/Math.max(r.km,T.cross.km)*100;return d>10?{cls:'warn',txt:t('crossWarn',{d:Math.round(d)})}:{cls:'ok',txt:t('crossOk',{d:d.toFixed(1)})}}
-  if(T.cross&&!T.cross.ok)return{cls:'warn',txt:t('crossFail')};
-  return{cls:'warn',txt:t('crossOnly')};
-}
 function routeDiff(r,base){
-  if(r===base)return null;
   const P=currentParams(),v=veh(),price=num(S.prices[v.fuel]),f=P.cf*(1+P.buf/100);
-  const dk=r.km-base.km,dq=Math.abs(dk)*f/Math.max(num(v.kmplL),0.1)*price,dm=Math.round((r.sec-base.sec)/60);
-  const parts=[(dk>=0?t('more'):t('less'))+' '+r1(Math.abs(dk))+' '+t('km')];
-  if(dq>=1)parts.push(dk>=0?t('fuelMore',{q:Math.round(dq)}):t('fuelLess',{q:Math.round(dq)}));
+  const dk=r.km-base.km,dq=Math.round(Math.abs(dk)*f/Math.max(num(v.kmplL),0.1)*price*(1+(S.fees.profit.on&&S.fees.profit.mode==='pct'?num(S.fees.profit.pct)/100:0))),dm=Math.round((r.sec-base.sec)/60);
+  const parts=[];if(dq>=1)parts.push((dk>=0?'+':'−')+'Q'+dq);
   if(dm)parts.push((dm>0?t('slower'):t('faster'))+' '+Math.abs(dm)+' '+t('min'));
-  return{txt:parts.join('・'),good:dk<0};
+  return{txt:parts.join('・')||'≈',good:dk<0};
 }
 function renderRouteArea(){
   const a=$('#routeArea');
-  if(T.busy){a.innerHTML=`<div class="hrow"><h2>${esc(t('hRoutes'))}</h2></div><div class="notice" style="margin-top:8px"><span class="spin"></span> ${esc(t('calcing'))}</div>`;return}
-  if(T.err){a.innerHTML=`<div class="hrow"><h2>${esc(t('hRoutes'))}</h2></div><div class="notice warn" style="margin-top:8px">${esc(t('routeErr',{e:T.err}))}</div><button class="btn soft" id="recalc" style="margin-top:8px">${esc(t('recalc'))}</button>`;$('#recalc').onclick=calc;return}
+  if(T.busy){a.innerHTML=`<div class="notice"><span class="spin"></span> ${esc(t('calcing'))}</div>`;return}
+  if(T.err){a.innerHTML=`<div class="notice warn">${esc(t('routeErr',{e:T.err}))}</div><button class="btn soft" id="recalc" style="margin-top:8px">${esc(t('recalc'))}</button>`;$('#recalc').onclick=calc;return}
   if(!T.routes.length){a.innerHTML=`<div class="notice">${esc(t('needPts'))}</div>`;return}
-  const ci=crossInfo(),base=T.routes[0];
-  a.innerHTML=`<div class="hrow"><h2>${esc(t('hRoutes'))}</h2>${ci?`<span class="${ci.cls}">${esc(ci.txt)}</span>`:''}</div>
-   <div class="group" style="margin-top:8px">${T.routes.map((r,i)=>{const d=routeDiff(r,base);
-     return `<button class="row route${i===T.sel?' on':''}" data-i="${i}" aria-pressed="${i===T.sel}"><span class="radio"></span><span class="lbl"><b style="font-weight:600">${esc(i===0?t('best'):t('routeN',{n:i+1}))}</b><span class="tag ${r.truck?'ok':''}">${esc(r.truck?t('truck'):t('car'))}</span>
-     <span class="sub">${r.via?esc(t('via',{v:r.via}))+' · ':''}${esc(fmtDur(r.sec))}</span>${d?`<span class="diff ${d.good?'good':''}">${esc(d.txt)}</span>`:''}</span><span class="val" style="color:var(--fg);font-weight:600">${r1(r.km)} ${esc(t('km'))}</span></button>`}).join('')}</div>`;
-  a.querySelectorAll('.route').forEach(b=>b.onclick=()=>selectRoute(+b.dataset.i));
+  const base=T.routes[0];
+  let h=`<div class="rcards">${T.routes.map((r,i)=>{const d=i?routeDiff(r,base):null;
+    return `<button class="rcard${i===T.sel?' on':''}" data-i="${i}" aria-pressed="${i===T.sel}"><b>${i===0?esc(t('best'))+' ':''}${r1(r.km)} ${esc(t('km'))}</b>${i===0?`<span>${esc(fmtDur(r.sec))}${r.via?' · '+esc(t('via',{v:r.via})):''}</span>`:`<span class="d ${d.good?'good':''}">${esc(d.txt)}</span>`}</button>`}).join('')}</div>`;
+  const prov=base.provider==='ors'?t('provTruck'):workerUrl()?t('provCar'):t('provCarNoW');
+  let cross='';const r=T.routes[T.sel];let straight=0;for(let i=1;i<T.points.length;i++)straight+=haversine(T.points[i-1],T.points[i]);
+  const ratio=straight>0?r.km/straight:1;
+  if(ratio>2.5&&straight>2)cross=`<span class="warn">${esc(t('crossOdd',{r:ratio.toFixed(1)}))}</span>`;
+  else if(T.cross&&T.cross.ok){const d=Math.abs(r.km-T.cross.km)/Math.max(r.km,T.cross.km)*100;cross=d>10?`<span class="warn">${esc(t('crossWarn',{d:Math.round(d)}))}</span>`:`<span class="ok">${esc(t('crossOk',{d:d.toFixed(1)}))}</span>`}
+  h+=`<div class="rstat" style="margin-top:6px"><span class="${base.provider==='ors'?'ok':''}">${esc(prov)}</span>${cross}</div>`;
+  if(T.truckErr)h+=`<div class="notice warn" style="margin-top:6px">${esc(t('truckFail',{e:T.truckErr}))}</div>`;
+  a.innerHTML=h;
+  a.querySelectorAll('.rcard').forEach(b=>{const i=+b.dataset.i;b.onclick=()=>selectRoute(i);b.onmouseenter=()=>hoverRoute(i,true);b.onmouseleave=()=>hoverRoute(i,false)});
 }
 
 /* ============================== 這一趟 ============================== */
@@ -685,7 +824,7 @@ function renderTrip(){
   $('#vchips').innerHTML=S.vehicles.map(v=>`<button class="vchip${v.id===S.vehicleId?' on':''}" data-id="${esc(v.id)}" aria-pressed="${v.id===S.vehicleId}"><b>${esc(vName(v))}</b><small>${esc(t('vehSub',{f:t(v.fuel),k:fmtN(num(v.kmplL))}))}</small></button>`).join('')+
     `<button class="vchip add" id="vAdd">${esc(t('addVeh'))}</button>`;
   $('#vchips').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{S.vehicleId=b.dataset.id;saveS();T.savedId=null;renderTrip();renderRouteArea();recompute()});
-  $('#vAdd').onclick=()=>{go('settings');openSettings('vehicles')};
+  $('#vAdd').onclick=()=>{closeSheets();go('settings');openSettings('vehicles')};
   const chips=[['ret',t('kmRet')]];
   if(F.terrain.on)chips.push(['terrain',t('fTerrain'),'+'+F.terrain.pct+'%']);
   if(F.night.on)chips.push(['night',t('fNight'),'+'+F.night.pct+'%']);
@@ -699,7 +838,7 @@ function renderTrip(){
   $('#tripInputs').innerHTML=h;$('#tripInputs').classList.toggle('hidden',!h);
   const w=$('#tWait');if(w)w.oninput=()=>{T.waitH=num(w.value);T.savedId=null;saveT();recompute()};
   const tt=$('#tTolls');if(tt)tt.oninput=()=>{T.tolls=num(tt.value);T.savedId=null;saveT();recompute()};
-  $('#kmRetRow').classList.toggle('hidden',!T.ret);
+  $('#kmRetBox').style.opacity=T.ret?'1':'.4';
 }
 
 /* ============================== 運費計算 ============================== */
@@ -716,7 +855,7 @@ function compute(P){
   const fuelO=galO*price,fuelR=galR*price;
   rows.push([L('bFuelOut'),fuelO,L('fuelLine',{g:galO.toFixed(1),p:price.toFixed(2)})]);
   if(P.ret)rows.push([L('bFuelRet'),fuelR,L('fuelLine',{g:galR.toFixed(1),p:price.toFixed(2)})]);
-  let sub=fuelO+fuelR,fuel=fuelO+fuelR;
+  let sub=fuelO+fuelR,fuel=fuelO+fuelR,profit=0;
   if(F.terrain.on&&P.flags.terrain){const x=(fuelO+fuelR)*num(F.terrain.pct)/100;rows.push([L('bTerrain'),x,'+'+F.terrain.pct+'%']);sub+=x;fuel+=x}
   if(F.wear.on){const x=(kmO+kmR)*num(F.wear.perKm);rows.push([L('bWear'),x,r1(kmO+kmR)+' km × Q'+fmtN(num(F.wear.perKm))]);sub+=x}
   if(F.time.on){const h=(P.secOut+P.secRet)/3600*P.cf;if(h>0){const x=h*num(F.time.perHour);rows.push([L('bTime'),x,h.toFixed(1)+' h × Q'+fmtN(num(F.time.perHour))]);sub+=x}}
@@ -724,34 +863,47 @@ function compute(P){
   if(F.tolls.on&&P.tolls>0){rows.push([L('bTolls'),P.tolls,'']);sub+=P.tolls}
   rows.push([L('bSub'),sub,'','tot']);
   let tot=sub;
-  if(F.profit.on){const x=F.profit.mode==='pct'?sub*num(F.profit.pct)/100:kmO*num(F.profit.perKm);rows.push([L('bProfit'),x,F.profit.mode==='pct'?F.profit.pct+'%':r1(kmO)+' km × Q'+fmtN(num(F.profit.perKm))]);tot+=x}
+  if(F.profit.on){profit=F.profit.mode==='pct'?sub*num(F.profit.pct)/100:kmO*num(F.profit.perKm);rows.push([L('bProfit'),profit,F.profit.mode==='pct'?F.profit.pct+'%':r1(kmO)+' km × Q'+fmtN(num(F.profit.perKm))]);tot+=profit}
   const base=tot;
   [['night','bNight'],['holiday','bHoliday'],['bulky','bBulky']].forEach(([k,l])=>{if(F[k].on&&P.flags[k]){const x=base*num(F[k].pct)/100;rows.push([L(l),x,'+'+F[k].pct+'%']);tot+=x}});
   if(F.minFee.on&&tot<num(F.minFee.amount)&&P.rawOut>0){rows.push([L('bMin'),num(F.minFee.amount)-tot,fmtQ0(F.minFee.amount)]);tot=num(F.minFee.amount)}
   const rt=num(S.roundTo);let fin=tot;if(rt>0){fin=Math.ceil(tot/rt-1e-9)*rt;if(fin-tot>0.005)rows.push([L('bRound'),fin-tot,''])}
   const rp=num(S.rangePct)/100,rr=x=>rt>0?Math.round(x/rt)*rt:Math.round(x);
-  return{rows,total:fin,low:rr(fin*(1-rp)),high:rr(fin*(1+rp)),kmO,kmR,rawOut:P.rawOut,rawRet:P.rawRet,cf:P.cf,fuel};
+  return{rows,total:fin,low:rr(fin*(1-rp)),high:rr(fin*(1+rp)),kmO,kmR,rawOut:P.rawOut,rawRet:P.rawRet,cf:P.cf,fuel,profit};
 }
-let last=null;
+let last=null,bdOpen=false,adjBase=null;
+function tripSummary(){const p=[vName(veh()),T.ret?t('withRet'):t('noRet')];const F=S.fees;
+  [['terrain','fTerrain'],['night','fNight'],['holiday','fHoliday'],['bulky','fBulky']].forEach(([k,l])=>{if(F[k].on&&T[k])p.push(t(l))});return p.join('・')}
 function recompute(){
   const P=currentParams(),has=P.rawOut>0,c=compute(P);last=has?c:null;
-  $('#priceArea').classList.toggle('hidden',!has);
+  const price=has?fmtQ0(c.total):'—',rng=has&&num(S.rangePct)>0?t('range',{l:c.low,h:c.high}):'';
+  $('#pTotal').textContent=price;$('#pRange').textContent=rng;$('#footPrice').textContent=price;$('#footRange').textContent=rng;
+  $('#mcPrice').textContent=price;const r=T.routes[T.sel];$('#mcSub').textContent=r?`${T.sel===0?t('best')+' · ':''}${r1(r.km)} ${t('km')} · ${fmtDur(r.sec)}`:'';
+  $('#pSummary').textContent=tripSummary();
+  $('#pShort').textContent=has?(S.fees.profit.on?t('shortLine',{f:Math.round(c.fuel),p:Math.round(c.profit)}):t('shortLine2',{f:Math.round(c.fuel)})):'';
+  $('#bdToggle').textContent=bdOpen?t('hideDetails'):t('details');$('#bdToggle').setAttribute('aria-expanded',bdOpen);$('#bdToggle').classList.toggle('hidden',!has);
+  $('#breakdown').classList.toggle('hidden',!(has&&bdOpen));
+  ['saveBtn','sendBtn','waBtnD','docBtnD'].forEach(id=>$('#'+id).disabled=!has);
   $('#distNote').textContent=has?t('distNote',{o:r1(c.kmO),r:T.ret?t('distRet',{r:r1(c.kmR)}):'',c:c.cf!==1?t('calApplied',{f:c.cf.toFixed(3)}):''}):'';
-  $('#sumPrice').textContent=has?fmtQ0(c.total):'—';
-  $('#sumSub').textContent=has?t('sumSub',{o:r1(c.kmO),r:T.ret?t('sumRet',{r:r1(c.kmR)}):''}):t('sumEmpty');
-  $('#docBtn').disabled=!has;
+  if(adjBase!=null){$('#adjPrice').textContent=price;const d=has?Math.round(c.total-adjBase):0;$('#adjDiff').textContent=d?(d>0?'+':'−')+'Q'+Math.abs(d):'';$('#adjDiff').style.color=d>0?'var(--orange-t)':'var(--green-t)'}
   if(!has)return;
-  $('#pTotal').textContent=fmtQ0(c.total);
-  $('#pRange').textContent=num(S.rangePct)>0?t('range',{l:c.low,h:c.high}):'';
   $('#breakdown').innerHTML=c.rows.map(([l,v,d,cls])=>`<div class="row ${cls||''}"><span class="lbl">${esc(l)}${d?`<span class="sub">${esc(d)}</span>`:''}</span><span class="val">${fmtQ(v)}</span></div>`).join('')+
-    `<div class="row tot"><span class="lbl">${esc(t('bTotal'))}</span><span class="val">${fmtQ(c.total)}</span></div>`;
-  const pts=T.points.filter(p=>p.lat!=null);if(pts.length>=2){const d=pts[pts.length-1];
-    $('#wazeBtn').href=`https://waze.com/ul?ll=${d.lat},${d.lng}&navigate=yes`;
-    let g=`https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=${pts[0].lat},${pts[0].lng}&destination=${d.lat},${d.lng}`;
-    if(pts.length>2)g+='&waypoints='+encodeURIComponent(pts.slice(1,-1).map(p=>p.lat+','+p.lng).join('|'));$('#gmBtn').href=g}
+    `<div class="row tot"><span class="lbl">${esc(t('bTotal'))}</span><span class="val" style="color:var(--fg)">${fmtQ(c.total)}</span></div>`;
 }
 
-/* ============================== 報價：儲存、文字、圖片 ============================== */
+/* ============================== 搬動區塊（手機／電腦） ============================== */
+function placeBlocks(){
+  const d=isDesk();
+  (d?$('#tripSlotD'):$('#tripSlotM')).appendChild($('#tripBlock'));
+  (d?$('#custSlotD'):$('#custSlotM')).appendChild($('#custBlock'));
+  if(d){closeSheets();setMapFull(false)}
+}
+function openSheet(id){$('#'+id).classList.remove('hidden');document.body.style.overflow='hidden'}
+function closeSheets(){document.querySelectorAll('.sheetwrap').forEach(s=>s.classList.add('hidden'));document.body.style.overflow='';adjBase=null}
+function setMapFull(on){document.body.classList.toggle('mapfull',on);$('#expandBtn').classList.toggle('hidden',on);$('#shrinkBtn').classList.toggle('hidden',!on);$('#mapCard').classList.toggle('hidden',!on);
+  setTimeout(()=>{if(map){map.invalidateSize();fitAll()}},60)}
+
+/* ============================== 報價：儲存、傳送 ============================== */
 function renderValidDays(){const sel=$('#validDays');const cur=+sel.value||num(S.doc.validDays)||3;sel.innerHTML=[1,3,7,15,30].map(n=>`<option value="${n}"${n===cur?' selected':''}>${esc(t('days',{n}))}</option>`).join('')}
 function saveQuote(silent){
   if(!last)return null;
@@ -773,6 +925,7 @@ function quoteText(){
   if(S.doc.closing)s+='\n'+S.doc.closing;return s;
 }
 function waNumber(){let d=($('#custPhone').value||'').replace(/\D/g,'');if(d.length===8)d='502'+d;return d}
+function sendText(){if(!last)return;saveQuote(true);const n=waNumber();window.open((n?'https://wa.me/'+n:'https://wa.me/')+'?text='+encodeURIComponent(quoteText()),'_blank','noopener');renderHistory()}
 /* 報價單圖片：一律西班牙文，給瓜地馬拉的客戶看 */
 function drawDoc(h){
   const W=1080,pad=64,F='-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif';
@@ -782,10 +935,9 @@ function drawDoc(h){
   const fit=(txt,max,font)=>{x.font=font;txt=String(txt);if(x.measureText(txt).width<=max)return txt;while(txt.length>1&&x.measureText(txt+'…').width>max)txt=txt.slice(0,-1);return txt+'…'};
   const rr=(a,b,w,hh,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+hh,r);x.arcTo(a+w,b+hh,a,b+hh,r);x.arcTo(a,b+hh,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
   const dateEs=ms=>new Date(ms).toLocaleDateString('es-GT',{day:'numeric',month:'short',year:'numeric'});
-  x.fillStyle='#FFFFFF';x.fillRect(0,0,W,Hh);
-  x.fillStyle='#007AFF';x.fillRect(0,0,W,250);
+  x.fillStyle='#FFFFFF';x.fillRect(0,0,W,Hh);x.fillStyle='#007AFF';x.fillRect(0,0,W,250);
   x.fillStyle='rgba(255,255,255,.85)';x.font='600 28px '+F;x.fillText('COTIZACIÓN DE FLETE',pad,96);
-  x.fillStyle='#FFFFFF';x.font='700 54px '+F;x.fillText(fit(S.doc.name||'Flete',W-pad*2-220,'700 54px '+F),pad,176);
+  x.fillStyle='#FFFFFF';x.fillText(fit(S.doc.name||'Flete',W-pad*2-220,'700 54px '+F),pad,176);
   x.font='500 30px '+F;x.textAlign='right';x.fillText('N.º '+String(h.no).padStart(4,'0'),W-pad,176);x.textAlign='left';
   let y=330;x.fillStyle='#6C6C70';x.font='600 24px '+F;x.fillText('CLIENTE',pad,y);x.fillText('FECHA',W/2,y);
   y+=46;x.fillStyle='#111111';x.fillText(fit(h.cust||'—',W/2-pad-20,'600 32px '+F),pad,y);x.fillText(dateEs(h.ts),W/2,y);
@@ -809,18 +961,18 @@ function drawDoc(h){
   return cv;
 }
 let docFile=null,docUrl=null;
-async function openDoc(){
-  const h=saveQuote(true);if(!h)return;const cv=drawDoc(h);
-  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(!blob)return;
+async function makeDoc(){
+  const h=saveQuote(true);if(!h)return false;const cv=drawDoc(h);
+  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(!blob)return false;
   docFile=new File([blob],'cotizacion-'+String(h.no).padStart(4,'0')+'.png',{type:'image/png'});
-  if(docUrl)URL.revokeObjectURL(docUrl);docUrl=URL.createObjectURL(blob);$('#docImg').src=docUrl;
-  const can=!!(navigator.canShare&&navigator.canShare({files:[docFile]}));
-  $('#docHint').textContent=can?t('docHint'):t('docHintDl');$('#docShare').textContent=can?t('share'):t('download');
-  $('#docModal').classList.remove('hidden');renderHistory();
+  if(docUrl)URL.revokeObjectURL(docUrl);docUrl=URL.createObjectURL(blob);renderHistory();return true;
 }
-$('#docShare').onclick=async()=>{if(!docFile)return;
-  if(navigator.canShare&&navigator.canShare({files:[docFile]})){try{await navigator.share({files:[docFile]})}catch(e){}return}
-  const a=document.createElement('a');a.href=docUrl;a.download=docFile.name;document.body.appendChild(a);a.click();a.remove()};
+const canShareFile=()=>!!(docFile&&navigator.canShare&&navigator.canShare({files:[docFile]}));
+function showDoc(){$('#docImg').src=docUrl;const can=canShareFile();$('#docHint').textContent=can?t('docHint'):t('docHintDl');$('#docShare').textContent=can?t('share'):t('download');$('#docModal').classList.remove('hidden')}
+async function shareDoc(){if(!docFile)return;
+  if(canShareFile()){try{await navigator.share({files:[docFile]})}catch(e){}return}
+  const a=document.createElement('a');a.href=docUrl;a.download=docFile.name;document.body.appendChild(a);a.click();a.remove()}
+$('#docShare').onclick=shareDoc;
 $('#docClose').onclick=()=>$('#docModal').classList.add('hidden');
 $('#docModal').onclick=e=>{if(e.target.id==='docModal')$('#docModal').classList.add('hidden')};
 
@@ -867,6 +1019,7 @@ function feeSum(k){const f=S.fees[k];if(!f.on)return t('off');if(k==='tolls')ret
 function openSettings(p){setPage=p;renderSettings();window.scrollTo(0,0)}
 function navbar(title,back){return `<div class="navbar"><button class="back" data-back="${back}">‹ ${esc(back==='home'?t('tSettings'):t('sFees'))}</button><span class="ttl">${esc(title)}</span><span class="sp"></span></div>`}
 const getP=p=>p.split('.').reduce((a,k)=>a&&a[k],S);
+let needRecalc=false;
 function bindPaths(root){
   root.querySelectorAll('[data-path]').forEach(el=>{
     const live=el.type==='number'||el.type==='url';
@@ -875,11 +1028,13 @@ function bindPaths(root){
       const ks=p.split('.');let o=S;for(let i=0;i<ks.length-1;i++)o=o[ks[i]];o[ks[ks.length-1]]=v;saveS();T.savedId=null;
       if(p==='buffer')$('#bufferIn').value=S.buffer;
       if(p==='doc.validDays')renderValidDays();
+      if(p==='workerUrl'||/height|weight/.test(p)){needRecalc=true;showUrlSource()}
       if(!live)renderSettings();
-      renderTrip();recompute();checkFuel()})});
+      renderTrip();recompute();checkFuel();renderConn()})});
   root.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>openSettings(b.dataset.back));
   root.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>openSettings(b.dataset.go));
 }
+function showUrlSource(){const el=$('#wSrc');if(!el)return;const u=workerUrl();el.textContent=!u?t('noUrl'):(S.workerUrl||'').trim()?t('fromSetting',{u}):t('fromConfig',{u})}
 function renderSettings(){
   const el=$('#settingsPage');let h='';
   const R=(l,inner,sub)=>`<label class="row"><span class="lbl">${l}${sub?`<span class="sub">${sub}</span>`:''}</span>${inner}</label>`;
@@ -888,7 +1043,8 @@ function renderSettings(){
   const LINK=(go,icon,color,lbl,val,warn)=>`<button class="row" data-go="${go}"><span class="ic" style="background:${color}" aria-hidden="true">${icon}</span><span class="lbl">${esc(lbl)}${warn?`<span class="sub" style="color:var(--orange-t)">${esc(warn)}</span>`:''}</span><span class="val">${esc(val)}</span><span class="chev" aria-hidden="true">›</span></button>`;
   if(setPage==='home'){
     const d=fuelDays(),nOn=Object.keys(FEES).filter(k=>S.fees[k].on).length,cf=calibFactor();
-    h+=`<h1 class="h-mobile">${esc(t('tSettings'))}</h1><div class="group"><div class="row"><div class="seg" id="langSeg"><button data-l="zh" class="${S.lang==='zh'?'on':''}">中文</button><button data-l="es" class="${S.lang==='es'?'on':''}">Español</button></div></div></div>`;
+    const ms=!workerUrl()?t('mapsNone'):conn.state==='fail'?t('mapsFail'):t('mapsOk');
+    h+=`<h1 class="m-only">${esc(t('tSettings'))}</h1><div class="group"><div class="row"><div class="seg" id="langSeg"><button data-l="zh" class="${S.lang==='zh'?'on':''}">中文</button><button data-l="es" class="${S.lang==='es'?'on':''}">Español</button></div></div></div>`;
     h+=`<div class="sec-h">${esc(t('sGQuote'))}</div><div class="group">`+
       LINK('vehicles','<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/></svg>','#007AFF',t('sVeh'),t('nVeh',{n:S.vehicles.length}))+
       LINK('fuel','Q','#FF9500',t('sFuel'),t(veh().fuel)+' Q'+num(S.prices[veh().fuel]).toFixed(2),d>7?t('daysOld',{d}):'')+
@@ -896,11 +1052,11 @@ function renderSettings(){
       LINK('quote','≈','#5856D6',t('sQuote'),num(S.roundTo)?t('roundSum',{n:S.roundTo}):t('roundNone'))+
       LINK('doc','¶','#AF52DE',t('sDoc'),S.doc.name||t('docSum'))+`</div>`;
     h+=`<div class="sec-h">${esc(t('sGMap'))}</div><div class="group">`+
-      LINK('calib','±','#30B0C7',t('sCal'),S.calib.samples.length?t('calSum',{f:cf.toFixed(2),n:S.calib.samples.length}):t('calNoneSum'))+
-      LINK('maps','◎','#8E8E93',t('sMaps'),workerUrl()?t('mapsOk'):t('mapsNone'))+
-      LINK('places','★','#FF2D55',t('sPlaces'),t('nPlaces',{n:S.places.length}))+`</div>`;
+      LINK('maps','◎','#8E8E93',t('sMaps'),ms,workerUrl()&&conn.state==='fail'?conn.msg:'')+
+      LINK('places','★','#FF2D55',t('sPlaces'),S.start==='gps'?t('startGps'):S.start==='none'?t('startNone'):(S.places.find(p=>p.id===S.start)||{}).name||'')+
+      LINK('calib','±','#30B0C7',t('sCal'),S.calib.samples.length?t('calSum',{f:cf.toFixed(2),n:S.calib.samples.length}):t('calNoneSum'))+`</div>`;
     h+=`<div class="sec-h">${esc(t('sGData'))}</div><div class="group">`+LINK('data','⇅','#636366',t('sData'),'')+`</div>`;
-    h+=`<div class="sec-f" style="text-align:center;margin-top:24px">Flete GT · v2</div>`;
+    h+=`<div class="sec-f" style="text-align:center;margin-top:24px">Flete GT · v3</div>`;
   }else if(setPage==='vehicles'){
     h+=navbar(t('sVeh'),'home');
     S.vehicles.forEach((v,i)=>{const P='vehicles.'+i+'.';
@@ -946,28 +1102,44 @@ function renderSettings(){
     h+=navbar(t('sCal'),'home')+`<div class="group" style="margin-top:12px">`+R(esc(t('calOn')),SW('calib.on'),esc(n?t('calInfo',{n,f:calibFactor().toFixed(3)}):t('calNone')))+
       (n?`<button class="row" id="calReset" style="color:var(--red)">${esc(t('calReset'))}</button>`:'')+`</div><div class="sec-f">${esc(t('calHint2'))}</div>`;
   }else if(setPage==='maps'){
-    const u=S.usage.date===todayStr()?S.usage:{ors:0,osrm:0,nom:0},w=workerUrl();
+    const u=S.usage.date===todayStr()?S.usage:{ors:0,osrm:0,nom:0};
     h+=navbar(t('sMaps'),'home')+`<div class="group" style="margin-top:12px">`+
-      R(esc(t('workerUrl')),`<input class="txt" type="url" data-path="workerUrl" id="s-wu" value="${esc(S.workerUrl)}" placeholder="${esc((window.FLETE_CONFIG&&window.FLETE_CONFIG.workerUrl)||'https://….workers.dev')}" autocomplete="off">`)+
-      `<button class="row" id="wTest" style="color:var(--accent)">${esc(t('workerTest'))}</button>`+
-      `<div class="row"><span class="lbl">${esc(t('usage'))}<span class="sub">OpenRouteService ${u.ors} · OSRM ${u.osrm} · OpenStreetMap ${u.nom}</span></span></div></div>`+
-      `<div class="sec-f" id="wStatus">${esc(w?t('mapsHint'):t('mapsNoWorker'))}</div>`;
+      R(esc(t('workerUrl')),`<input class="txt" type="url" data-path="workerUrl" id="s-wu" value="${esc(S.workerUrl)}" placeholder="${esc(cfgUrl()||'https://….workers.dev')}" autocomplete="off">`)+
+      `</div><div class="sec-f" id="wSrc"></div>`+
+      `<div style="margin-top:12px"><button class="btn" id="wTest">${esc(t('workerTest'))}</button></div>`+
+      `<div class="notice hidden" id="wStatus" style="margin-top:10px"></div>`+
+      `<div class="group" style="margin-top:12px"><div class="row"><span class="lbl">${esc(t('usage'))}<span class="sub">OpenRouteService ${u.ors} · OSRM ${u.osrm} · OpenStreetMap ${u.nom}</span></span></div></div>`+
+      `<div class="sec-f">${esc(t('mapsHint'))}</div>`;
   }else if(setPage==='places'){
-    h+=navbar(t('sPlaces'),'home')+`<div class="group" style="margin-top:12px">`+(S.places.length?S.places.map((p,i)=>`<div class="row"><input class="txtl" type="text" data-path="places.${i}.name" id="s-pl-${i}" value="${esc(p.name)}" aria-label="${esc(t('sPlaces'))}"><button class="ib red" data-delpl="${i}" aria-label="${esc(t('del'))}">${IC.x}</button></div>`).join(''):`<div class="row"><span class="lbl" style="color:var(--fg2);font-size:15px">${esc(t('placesEmpty'))}</span></div>`)+`</div>`;
+    h+=navbar(t('sPlaces'),'home')+`<div class="sec-h">${esc(t('sStart'))}</div><div class="group">`+
+      [['gps',t('startGps')],['none',t('startNone')]].map(([k,l])=>`<button class="row" data-start="${k}"><span class="lbl">${esc(l)}</span>${S.start===k?'<span style="color:var(--accent);font-weight:700">✓</span>':''}</button>`).join('')+
+      S.places.map(p=>`<button class="row" data-start="${esc(p.id)}"><span class="lbl">★ ${esc(p.name)}</span>${S.start===p.id?'<span style="color:var(--accent);font-weight:700">✓</span>':''}</button>`).join('')+
+      `</div><div class="sec-f">${esc(t('startHint'))}</div><div class="sec-h">${esc(t('sPlacesList'))}</div><div class="group">`+
+      (S.places.length?S.places.map((p,i)=>`<div class="row"><input class="txtl" type="text" data-path="places.${i}.name" id="s-pl-${i}" value="${esc(p.name)}" aria-label="${esc(t('sPlaces'))}"><button class="ib red" data-delpl="${i}" aria-label="${esc(t('del'))}">${IC.x}</button></div>`).join(''):`<div class="row"><span class="lbl" style="color:var(--fg2);font-size:15px">${esc(t('placesEmpty'))}</span></div>`)+`</div>`;
   }else if(setPage==='data'){
     h+=navbar(t('sData'),'home')+`<div class="grid2" style="margin-top:12px"><button class="btn sec" id="expBtn">${esc(t('exp'))}</button><button class="btn sec" id="impBtn">${esc(t('imp'))}</button></div><div class="sec-f">${esc(t('expHint'))}</div>`;
   }
-  el.innerHTML=h;bindPaths(el);
+  el.innerHTML=h;bindPaths(el);showUrlSource();
   const ls=$('#langSeg');if(ls)ls.querySelectorAll('button').forEach(b=>b.onclick=()=>{S.lang=b.dataset.l;saveS();applyLang()});
   const av=$('#addVeh');if(av)av.onclick=()=>{S.vehicles.push({id:uid(),name:'',fuel:'diesel',kmplL:10,kmplE:13,height:3.5,weight:7.5});saveS();renderSettings();renderTrip()};
   el.querySelectorAll('[data-delveh]').forEach(b=>b.onclick=()=>{const i=+b.dataset.delveh,id=S.vehicles[i].id;S.vehicles.splice(i,1);if(S.vehicleId===id)S.vehicleId=S.vehicles[0].id;saveS();renderSettings();renderTrip();recompute()});
-  el.querySelectorAll('[data-delpl]').forEach(b=>b.onclick=()=>{S.places.splice(+b.dataset.delpl,1);saveS();renderSettings()});
+  el.querySelectorAll('[data-delpl]').forEach(b=>b.onclick=()=>{const p=S.places[+b.dataset.delpl];if(p&&S.start===p.id)S.start='gps';S.places.splice(+b.dataset.delpl,1);saveS();renderSettings()});
+  el.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>{S.start=b.dataset.start;saveS();renderSettings()});
   const ft=$('#fuelToday');if(ft)ft.onclick=()=>{S.prices.updated=todayStr();saveS();renderSettings();checkFuel();toast(t('fuelToday'))};
   const cr=$('#calReset');if(cr)cr.onclick=()=>{S.calib.samples=[];saveS();renderSettings();recompute()};
   const eb=$('#expBtn');if(eb)eb.onclick=exportData;const ib=$('#impBtn');if(ib)ib.onclick=()=>$('#importFile').click();
-  const wt=$('#wTest');if(wt)wt.onclick=async()=>{const w=workerUrl(),st=$('#wStatus');if(!w){st.textContent=t('mapsNoWorker');return}
-    st.textContent='…';try{const r=await fetch(w+'/ping');if(!r.ok)throw new Error('HTTP '+r.status);st.textContent=t('workerOk')}catch(e){st.textContent=t('workerBad',{e:e.message})}};
+  const wt=$('#wTest');if(wt)wt.onclick=testWorker;
   if(setPage.startsWith('fee:'))bindFee(setPage.slice(4));
+}
+/* 測試：真的算一條瓜地馬拉市內的貨車路線，結果一定顯示出來 */
+async function testWorker(){
+  const st=$('#wStatus'),btn=$('#wTest');st.classList.remove('hidden');st.className='notice';
+  if(!workerUrl()){st.classList.add('warn');st.textContent=t('workerBad',{e:t('noUrl')});toast(t('noUrl'),4000);return}
+  btn.disabled=true;st.innerHTML=`<span class="spin"></span> ${esc(t('testing'))}`;
+  try{await routeORS([{lat:14.6417,lng:-90.5133},{lat:14.5947,lng:-90.5165}],false);setConn('ok');st.textContent='✓ '+t('workerOk');st.style.color='var(--green-t)';toast(t('workerOk'));
+    needRecalc=true}
+  catch(e){const m=e.reason||e.message;setConn('fail',m);st.classList.add('warn');st.style.color='';st.textContent=t('workerBad',{e:m});toast(t('workerBad',{e:m}),5000)}
+  btn.disabled=false;
 }
 function bindFee(k){
   const f=S.fees[k],m=feeMeta(k);
@@ -979,7 +1151,6 @@ function bindFee(k){
     document.querySelectorAll('.presets button').forEach(b=>b.onclick=()=>set(+b.dataset.p))}
   feeExample(k);
 }
-/* 舉例：同一趟開這個費用和不開，報價差多少 */
 function feeExample(k){
   const ex=$('#feeEx');if(!ex)return;const F=S.fees[k];
   if(k==='tolls'){ex.textContent=t('exTolls');return}
@@ -993,61 +1164,66 @@ function feeExample(k){
   let s=a===b?t('exSame',{trip,a:Math.round(a)}):t('exChange',{trip,a:Math.round(a),b:Math.round(b)});
   if(FEES[k].grp==='e')s+=' '+t('exExtra');if(!F.on)s=t('exOff')+' '+s;ex.textContent=s;
 }
-function exportData(){const data=JSON.stringify({app:'flete-gt',v:2,exported:new Date().toISOString(),settings:S,history:H},null,1);
+function exportData(){const data=JSON.stringify({app:'flete-gt',v:3,exported:new Date().toISOString(),settings:S,history:H},null,1);
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='flete-gt-respaldo-'+todayStr()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 $('#importFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();
   rd.onload=()=>{try{const j=JSON.parse(rd.result);if(j.app!=='flete-gt')throw 0;S=merge(DEFAULTS,j.settings||{});delete S.keys;H=Array.isArray(j.history)?j.history:[];saveS();saveH();applyLang();toast(t('imported'))}catch(_){toast(t('importErr'))}e.target.value=''};rd.readAsText(f)});
 function checkFuel(){const d=fuelDays(),show=isFinite(d)&&d>7,w=$('#fuelWarn');w.classList.toggle('hidden',!show);
   if(show){w.innerHTML=`${esc(t('fuelOld',{d}))} <button class="link" id="fuelGo">${esc(t('fuelGo'))}</button>`;$('#fuelGo').onclick=()=>{go('settings');openSettings('fuel')}}
-  const tw=$('#topWarn');tw.classList.toggle('hidden',!show);tw.textContent=show?t('daysOld',{d}):''}
-
-/* ============================== 下拉面板（手機） ============================== */
-const sheet=$('#sheet');let snap='mid';
-function snapH(s){const tb=$('#tabbar').offsetHeight||0,avail=innerHeight-tb,top=$('#ptcard').getBoundingClientRect().bottom;
-  const peek=Math.min(avail*0.4,(T.routes.length?200:150)+$('#sumbar').offsetHeight);
-  return s==='peek'?peek:s==='full'?Math.max(peek,avail-top-12):Math.round(avail*0.48)}
-function applySnap(){if(isDesk()){sheet.style.height='';return}sheet.style.height=snapH(snap)+'px'}
-(function(){const g=$('#grab');let y0=0,h0=0,drag=false,moved=false;
-  g.addEventListener('pointerdown',e=>{if(isDesk())return;drag=true;moved=false;y0=e.clientY;h0=sheet.offsetHeight;sheet.classList.add('dragging');try{g.setPointerCapture(e.pointerId)}catch(_){}});
-  g.addEventListener('pointermove',e=>{if(!drag)return;const dy=y0-e.clientY;if(Math.abs(dy)>4)moved=true;sheet.style.height=Math.max(snapH('peek')*0.8,Math.min(snapH('full'),h0+dy))+'px'});
-  const end=()=>{if(!drag)return;drag=false;sheet.classList.remove('dragging');
-    if(!moved){snap=snap==='peek'?'mid':snap==='mid'?'full':'peek';applySnap();return}
-    const h=sheet.offsetHeight;snap=['peek','mid','full'].map(s=>[s,Math.abs(snapH(s)-h)]).sort((a,b)=>a[1]-b[1])[0][0];applySnap()};
-  g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end);
-  g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();snap=snap==='peek'?'mid':snap==='mid'?'full':'peek';applySnap()}});
-})();
-$('#sheetBody').addEventListener('focusin',e=>{if(!isDesk()&&snap==='peek'&&e.target.matches('input,select')){snap='mid';applySnap()}});
+  const tf=$('#topFuel');tf.classList.toggle('hidden',!show);tf.textContent=show?t('daysOld',{d}):''}
 
 /* ============================== 分頁、語言、啟動 ============================== */
 function go(tab){
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+tab));
   document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
-  if(tab==='quote')setTimeout(()=>{if(map)map.invalidateSize();applySnap()},30);
+  if(tab!=='quote')setMapFull(false);
+  if(tab==='quote'){setTimeout(()=>{if(map)map.invalidateSize()},30);if(needRecalc){needRecalc=false;changed(true)}}
   if(tab==='history')renderHistory();
   if(tab==='settings'){setPage='home';renderSettings()}
-  if(tab!=='quote')window.scrollTo(0,0);
+  window.scrollTo(0,0);
 }
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>go(b.dataset.tab));
 function applyLang(){
   document.documentElement.lang=S.lang==='es'?'es':'zh-Hant';
   document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));
+  document.querySelectorAll('[data-i18n-ph]').forEach(el=>el.placeholder=t(el.dataset.i18nPh));
   document.querySelectorAll('.u-km').forEach(el=>el.textContent=t('km'));
-  renderPoints();renderTrip();renderValidDays();renderRouteArea();drawRoutes(false);renderSettings();renderHistory();checkFuel();recompute();
+  $('#expandBtn').setAttribute('aria-label',t('fitRoute'));
+  renderPoints();renderTrip();renderValidDays();renderRouteArea();drawRoutes(false);renderSettings();renderHistory();checkFuel();renderConn();recompute();
 }
+$('#newQuote').onclick=newQuote;
 $('#addStop').onclick=()=>{T.points.splice(T.points.length-1,0,{lat:null,lng:null,text:''});active=T.points.length-2;changed(false);setTimeout(()=>{const el=$('#pt-'+active);if(el)el.focus()},50)};
 $('#swapPts').onclick=()=>{T.points.reverse();changed(true)};
 ['kmOut','kmRet','bufferIn'].forEach(id=>$('#'+id).addEventListener('input',()=>{T.savedId=null;recompute()}));
+$('#bdToggle').onclick=()=>{bdOpen=!bdOpen;recompute()};
+$('#adjustBtn').onclick=()=>{adjBase=last?last.total:null;openSheet('adjustWrap');recompute()};
+$('#adjDone').onclick=closeSheets;
+$('#sendBtn').onclick=()=>{openSheet('sendWrap')};
+$('#sendCancel').onclick=closeSheets;
+document.querySelectorAll('.sheetwrap').forEach(w=>w.addEventListener('click',e=>{if(e.target===w)closeSheets()}));
+$('#sendPick').querySelectorAll('button').forEach(b=>b.onclick=()=>{S.sendKind=b.dataset.k;saveS();$('#sendPick').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});
+$('#sendGo').onclick=async()=>{
+  if(S.sendKind==='txt'){sendText();closeSheets();return}
+  if(!(await makeDoc()))return;closeSheets();
+  if(canShareFile()){try{await navigator.share({files:[docFile]})}catch(e){}}else showDoc();
+};
 $('#saveBtn').onclick=()=>{saveQuote(false);renderHistory()};
-$('#docBtn').onclick=openDoc;
-$('#waBtn').onclick=()=>{if(!last)return;const n=waNumber();window.open((n?'https://wa.me/'+n:'https://wa.me/')+'?text='+encodeURIComponent(quoteText()),'_blank','noopener')};
+$('#waBtnD').onclick=sendText;
+$('#docBtnD').onclick=async()=>{if(await makeDoc())showDoc()};
+$('#expandBtn').onclick=()=>setMapFull(true);
+$('#shrinkBtn').onclick=()=>setMapFull(false);
+$('#mcDone').onclick=()=>setMapFull(false);
+$('#fitBtn').onclick=fitAll;
 document.addEventListener('pointerdown',e=>{if(resBox&&!e.target.closest('.pt'))closeResults()});
-matchMedia('(min-width:900px)').addEventListener('change',()=>{applySnap();if(map)setTimeout(()=>map.invalidateSize(),50)});
-addEventListener('resize',applySnap);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheets();setMapFull(false);$('#docModal').classList.add('hidden')}});
+matchMedia('(min-width:900px)').addEventListener('change',()=>{placeBlocks();if(map)setTimeout(()=>{map.invalidateSize();fitAll()},60)});
 
 $('#bufferIn').value=S.buffer;
 $('#validDays').innerHTML=`<option value="${num(S.doc.validDays)||3}"></option>`;
-initMap();applyLang();drawMarkers(true);applySnap();
-if(T.points.length>=2&&T.points.every(p=>p.lat!=null))calc();
+$('#sendPick').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.k===S.sendKind));
+placeBlocks();initMap();applyLang();drawMarkers(true);
+if(T.fresh){delete T.fresh;newQuote()}
+else if(T.points.length>=2&&T.points.every(p=>p.lat!=null))calc();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
