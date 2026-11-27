@@ -14,918 +14,1040 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="config.js"></script>
 <style>
-/* Apple 風格：分組清單 + 系統字體 + 單一藍色強調色 */
+/* Apple 風格：分組清單、系統字體、單一藍色強調色。手機＝全螢幕地圖＋下拉面板；電腦＝左地圖右欄位 */
 :root{
   --bg:#F2F2F7; --card:#FFFFFF; --fg:#000000; --fg2:#6C6C70; --fg3:#AEAEB2;
-  --sep:rgba(60,60,67,.18); --fill:rgba(118,118,128,.12); --accent:#007AFF;
-  --green:#34C759; --orange:#FF9500; --red:#FF3B30; --bar:rgba(249,249,249,.86);
+  --sep:rgba(60,60,67,.16); --fill:rgba(118,118,128,.12); --accent:#007AFF; --accent-soft:#E9F1FF;
+  --green:#34C759; --green-t:#1B7F3B; --green-soft:#E7F6EC; --orange:#FF9500; --orange-t:#B25000; --red:#FF3B30;
+  --bar:rgba(249,249,249,.94); --shadow:0 6px 20px rgba(0,0,0,.14);
+  --route:#4C8DF6; --route-case:#0B57D0; --alt:#9AA9BC; --alt-case:#FFFFFF;
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","PingFang TC","Noto Sans TC","Microsoft JhengHei",Roboto,Arial,sans-serif;
+  --tabh:calc(56px + env(safe-area-inset-bottom,0px));
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){:root{
   --bg:#000000; --card:#1C1C1E; --fg:#FFFFFF; --fg2:#98989F; --fg3:#636366;
-  --sep:rgba(84,84,88,.6); --fill:rgba(118,118,128,.24); --accent:#0A84FF;
-  --green:#30D158; --orange:#FF9F0A; --red:#FF453A; --bar:rgba(22,22,24,.86); color-scheme:dark}}
+  --sep:rgba(84,84,88,.55); --fill:rgba(118,118,128,.24); --accent:#0A84FF; --accent-soft:#0B2A4D;
+  --green:#30D158; --green-t:#30D158; --green-soft:#0F2E1A; --orange:#FF9F0A; --orange-t:#FF9F0A; --red:#FF453A;
+  --bar:rgba(22,22,24,.94); --shadow:0 6px 20px rgba(0,0,0,.5);
+  --alt:#6B7A8C; --alt-case:#2A2A2E; color-scheme:dark}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:17px;line-height:1.35}
-body{padding-top:env(safe-area-inset-top,0px);padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
-.wrap{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:8px 24px}
-h1{font-size:34px;font-weight:700;letter-spacing:.2px;margin:8px 0 12px}
-.sec-h{font-size:13px;color:var(--fg2);text-transform:uppercase;letter-spacing:.4px;margin:22px 16px 7px}
-.sec-f{font-size:13px;color:var(--fg2);margin:7px 16px 0}
+input,select,button,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+
+/* ---------- 共用元件 ---------- */
 .group{background:var(--card);border-radius:12px;overflow:hidden}
-.row{display:flex;align-items:center;gap:10px;min-height:46px;padding:6px 16px;position:relative}
-.row+.row::before{content:"";position:absolute;top:0;left:16px;right:0;height:.5px;background:var(--sep)}
+.row{display:flex;align-items:center;gap:10px;min-height:46px;padding:7px 14px;position:relative;width:100%;border:0;background:none;text-align:left;color:var(--fg);text-decoration:none;font-size:17px}
+.row+.row::before{content:"";position:absolute;top:0;left:14px;right:0;height:.5px;background:var(--sep)}
 .row .lbl{flex:1;min-width:0}
 .row .sub{display:block;font-size:13px;color:var(--fg2)}
 .row .val{color:var(--fg2);font-variant-numeric:tabular-nums;text-align:right}
-input,select,button{font:inherit;color:inherit}
-input[type=text],input[type=number],input[type=search],input[type=password],input[type=date],select{
-  border:0;background:transparent;outline:none;min-width:0;font-size:17px}
-.row input.num{width:92px;text-align:right;color:var(--fg2);font-variant-numeric:tabular-nums}
+.row .chev{color:var(--fg3);font-size:20px;line-height:1}
+button.row:active{background:var(--fill)}
+.ic{width:30px;height:30px;border-radius:7px;color:#fff;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none}
+.sec-h{font-size:13px;color:var(--fg2);margin:20px 14px 7px;letter-spacing:.2px}
+.sec-f{font-size:13px;color:var(--fg2);margin:7px 14px 0}
+.row input.num{width:96px;text-align:right;color:var(--fg2);font-variant-numeric:tabular-nums;border:0;background:transparent;outline:none;font-size:17px}
 .row input.num:focus{color:var(--fg)}
-.row input.txt{flex:1;text-align:right;color:var(--fg2)}
-.row select{color:var(--fg2);text-align:right;direction:rtl;max-width:60%}
-.unit{color:var(--fg2);font-size:15px;min-width:22px}
-/* iOS switch */
+.row input.txt{flex:1;min-width:0;text-align:right;color:var(--fg2);border:0;background:transparent;outline:none;font-size:17px}
+.row input.txt:focus{color:var(--fg)}
+.row input.txtl{flex:1;min-width:0;border:0;background:transparent;outline:none;font-size:17px}
+.row select{border:0;background:transparent;color:var(--fg2);font-size:17px;outline:none;text-align:right}
+.unit{color:var(--fg2);font-size:15px}
 .sw{appearance:none;-webkit-appearance:none;width:51px;height:31px;border-radius:16px;background:var(--fill);position:relative;flex:none;cursor:pointer;transition:background .2s;margin:0}
 .sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15),0 1px 1px rgba(0,0,0,.16);transition:transform .2s}
 .sw:checked{background:var(--green)}
 .sw:checked::after{transform:translateX(20px)}
-.sw:focus-visible,.btn:focus-visible,.ib:focus-visible,.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.btn{display:block;width:100%;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:17px;font-weight:600;padding:14px;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;border:0;border-radius:12px;background:var(--accent);color:#fff;font-size:16px;font-weight:600;padding:13px;text-decoration:none;text-align:center}
 .btn:disabled{opacity:.5}
 .btn.sec{background:var(--card);color:var(--accent)}
-.btn.danger{background:var(--card);color:var(--red)}
-.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
-.link{border:0;background:none;color:var(--accent);padding:0;cursor:pointer;font-size:17px}
+.btn.soft{background:var(--accent-soft);color:var(--accent)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.link{border:0;background:none;color:var(--accent);padding:0;font-size:15px}
 .link.red{color:var(--red)}
-/* segmented */
-.seg{display:flex;background:var(--fill);border-radius:9px;padding:2px;gap:2px}
-.seg button{flex:1;border:0;background:transparent;border-radius:7px;padding:6px 8px;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
-.seg button.on{background:var(--card);box-shadow:0 3px 8px rgba(0,0,0,.12)}
-/* map */
-#map{height:280px;border-radius:12px;overflow:hidden;background:var(--fill);z-index:0}
-@media (prefers-color-scheme:dark){#map .leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.9)}}
-.map-hint{font-size:13px;color:var(--fg2);margin:7px 16px 0}
-.pin{width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
-.pin.end{background:var(--red)}
-.pin.start{background:var(--green)}
-.mk{width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center}
-.mk span{transform:rotate(45deg);color:#fff;font:700 12px var(--font)}
-.pt input{flex:1;font-size:16px}
-.pt.active{background:color-mix(in srgb,var(--accent) 8%,var(--card))}
-.ib{border:0;background:var(--fill);color:var(--accent);width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer;padding:0}
-.ib svg{width:18px;height:18px}
-.ib.red{color:var(--red)}
-.results{display:none}
-.results.show{display:block}
-.res-item{padding:10px 16px 10px 50px;font-size:15px;cursor:pointer;position:relative}
-.res-item::before{content:"";position:absolute;top:0;left:50px;right:0;height:.5px;background:var(--sep)}
-.res-item small{display:block;color:var(--fg2);font-size:13px}
-.res-note{padding:10px 16px 12px 50px;font-size:13px;color:var(--fg2)}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
-.chips::-webkit-scrollbar{display:none}
-.chip{border:0;background:var(--card);border-radius:16px;padding:7px 13px;font-size:14px;white-space:nowrap;cursor:pointer;color:var(--fg)}
-/* routes */
-.route{cursor:pointer}
-.route .radio{width:22px;height:22px;border-radius:50%;border:2px solid var(--fg3);flex:none}
-.route.on .radio{border:7px solid var(--accent)}
-.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 7px;border-radius:6px;background:var(--fill);color:var(--fg2);margin-left:6px;vertical-align:1px}
-.tag.ok{color:var(--green)}
-.tag.warn{color:var(--orange)}
-.notice{border-radius:12px;padding:12px 16px;font-size:15px;margin-top:10px;background:var(--card)}
-.notice.warn{color:var(--fg);box-shadow:inset 3px 0 0 var(--orange)}
-.notice.ok{box-shadow:inset 3px 0 0 var(--green)}
-.notice b{font-weight:600}
-/* price */
-.price{background:var(--card);border-radius:12px;padding:20px 16px 16px;text-align:center}
-.price .cap{font-size:13px;color:var(--fg2);text-transform:uppercase;letter-spacing:.4px}
-.price .big{font-size:52px;font-weight:700;letter-spacing:-.5px;font-variant-numeric:tabular-nums;margin:2px 0}
-.price .rng{font-size:15px;color:var(--fg2);font-variant-numeric:tabular-nums}
-.bd .row{min-height:40px;font-size:15px}
-.bd .row.tot{font-weight:600}
-/* tabs */
-.tabbar{position:fixed;left:0;right:0;bottom:0;background:var(--bar);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep);display:flex;justify-content:space-around;padding:6px max(8px,env(safe-area-inset-left,0px)) calc(4px + env(safe-area-inset-bottom,0px));z-index:1000}
-.tabbar button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:500;color:var(--fg3);cursor:pointer;padding:2px 18px}
-.tabbar button svg{width:26px;height:26px}
-.tabbar button.on{color:var(--accent)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--fill);border-radius:9px;padding:2px;gap:2px;width:100%}
+.seg button{border:0;background:transparent;border-radius:7px;padding:7px 8px;font-size:14px;font-weight:500;white-space:nowrap}
+.seg button.on{background:var(--card);box-shadow:0 2px 6px rgba(0,0,0,.12);font-weight:600}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:0;background:var(--card);border-radius:16px;padding:7px 13px;font-size:14px;white-space:nowrap;color:var(--fg)}
+.chip.on{background:var(--accent);color:#fff}
+.chip small{opacity:.75;margin-left:3px}
+.notice{border-radius:12px;padding:11px 14px;font-size:14px;background:var(--card)}
+.notice.warn{box-shadow:inset 3px 0 0 var(--orange)}
+.empty{text-align:center;color:var(--fg2);padding:36px 16px;font-size:15px}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 16px);transform:translateX(-50%) translateY(-20px);background:rgba(30,30,30,.92);color:#fff;padding:10px 18px;border-radius:20px;font-size:15px;opacity:0;pointer-events:none;transition:all .25s;z-index:3000;max-width:calc(100% - 32px);text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.spin{display:inline-block;width:15px;height:15px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ---------- 頁面框架 ---------- */
+.page{max-width:680px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:calc(env(safe-area-inset-top,0px) + 12px) calc(var(--tabh) + 24px)}
+h1{font-size:32px;font-weight:700;margin:6px 0 10px}
 .view{display:none}
 .view.on{display:block}
-.banner{background:var(--card);border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:12px;font-size:15px;margin-bottom:12px;box-shadow:inset 3px 0 0 var(--orange)}
-.banner .lbl{flex:1}
-.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.navbar{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-bottom:4px}
+.navbar .back{border:0;background:none;color:var(--accent);font-size:17px;padding:0;min-width:80px;text-align:left}
+.navbar .ttl{font-size:17px;font-weight:600;text-align:center;flex:1}
+.navbar .sp{min-width:80px}
+.tabbar{position:fixed;left:0;right:0;bottom:0;height:var(--tabh);background:var(--bar);border-top:.5px solid var(--sep);display:grid;grid-template-columns:repeat(3,1fr);padding:4px max(8px,env(safe-area-inset-left,0px)) env(safe-area-inset-bottom,0px);z-index:1000}
+.tabbar button{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10px;font-weight:500;color:var(--fg3)}
+.tabbar button svg{width:25px;height:25px}
+.tabbar button.on{color:var(--accent)}
+.topbar{display:none}
+
+/* ---------- 報價頁（手機：全螢幕地圖＋下拉面板） ---------- */
+#mapcol{position:fixed;left:0;right:0;top:0;bottom:var(--tabh);z-index:0}
+#map{position:absolute;inset:0;background:#E9EDE6}
+@media (prefers-color-scheme:dark){#map{background:#1b1d1f}#map .leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}}
+.leaflet-control-attribution{font-size:9px}
+.ptcard{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));z-index:700;background:var(--card);border-radius:16px;box-shadow:var(--shadow);max-width:560px;margin:0 auto}
+.pt{display:flex;align-items:center;gap:9px;padding:5px 8px 5px 12px;position:relative}
+.pt+.pt::before{content:"";position:absolute;top:0;left:44px;right:0;height:.5px;background:var(--sep)}
+.pt.active{background:var(--accent-soft)}
+.pt:first-child{border-radius:16px 16px 0 0}
+.pin{width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.pin.start{background:var(--green)}
+.pin.end{background:var(--red)}
+.pt input{flex:1;min-width:0;border:0;background:transparent;outline:none;font-size:16px;padding:8px 0}
+.ib{border:0;background:transparent;color:var(--accent);width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;padding:0}
+.ib:active{background:var(--fill)}
+.ib svg{width:18px;height:18px}
+.ib.red{color:var(--red)}
+.ptfoot{display:flex;gap:18px;justify-content:flex-end;padding:4px 14px 9px;border-top:.5px solid var(--sep)}
+.ptfoot .link{font-size:14px}
+.results{position:absolute;left:8px;right:8px;top:calc(100% + 4px);background:var(--card);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.22),0 0 0 .5px var(--sep);z-index:20;max-height:50vh;overflow-y:auto}
+.res-item{display:block;width:100%;border:0;background:none;text-align:left;padding:10px 14px;font-size:15px;color:var(--fg)}
+.res-item+.res-item{border-top:.5px solid var(--sep)}
+.res-item small{display:block;color:var(--fg2);font-size:13px}
+.res-item:active{background:var(--fill)}
+.res-note{padding:10px 14px;font-size:13px;color:var(--fg2);background:var(--bg)}
+.mk{width:28px;height:28px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center}
+.mk span{transform:rotate(45deg);color:#fff;font:700 12px var(--font)}
+.rlab{display:inline-flex;flex-direction:column;align-items:flex-start;background:var(--card);color:var(--fg);border-radius:12px;padding:5px 10px;font:600 14px var(--font);box-shadow:0 3px 10px rgba(0,0,0,.25);white-space:nowrap;cursor:pointer;transform:translate(-50%,-115%)}
+.rlab small{font-weight:500;font-size:12px;color:var(--fg2)}
+.rlab.on{background:var(--accent);color:#fff}
+.rlab.on small{color:rgba(255,255,255,.9)}
+
+.sheet{position:fixed;left:0;right:0;bottom:var(--tabh);height:46vh;z-index:600;background:var(--bg);border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.16);display:flex;flex-direction:column;transition:height .25s ease}
+.sheet.dragging{transition:none}
+.grab{flex:none;padding:8px 0 6px;touch-action:none;cursor:grab}
+.grab span{display:block;width:38px;height:5px;border-radius:3px;background:var(--fg3);margin:0 auto}
+.sheet-body{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 max(16px,env(safe-area-inset-right,0px)) 20px max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:10px}
+.sheet-body .sec-h{margin:8px 4px 0}
+.sumbar{flex:none;background:var(--card);border-top:.5px solid var(--sep);padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:12px}
+.sumbar .p{flex:1;min-width:0;display:flex;flex-direction:column}
+.sumbar .p b{font-size:28px;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+.sumbar .p span{font-size:13px;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sumbar .btn{width:auto;padding:12px 18px}
+.hrow{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:0 4px;flex-wrap:wrap}
+.hrow h2{margin:0;font-size:20px;font-weight:700}
+.hrow .ok{font-size:13px;color:var(--green-t)}
+.hrow .warn{font-size:13px;color:var(--orange-t)}
+.radio{width:22px;height:22px;border-radius:50%;border:2px solid var(--fg3);flex:none}
+.route.on .radio{border:7px solid var(--accent)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 6px;border-radius:5px;background:var(--fill);color:var(--fg2);margin-left:6px;vertical-align:1px}
+.tag.ok{background:var(--green-soft);color:var(--green-t)}
+.diff{display:block;font-size:13px;color:var(--orange-t)}
+.diff.good{color:var(--green-t)}
+.vchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.vchips::-webkit-scrollbar{display:none}
+.vchip{flex:0 0 auto;min-width:110px;border:2px solid transparent;background:var(--card);border-radius:12px;padding:8px 12px;display:flex;flex-direction:column;align-items:flex-start;color:var(--fg)}
+.vchip b{font-size:15px}
+.vchip small{font-size:12px;color:var(--fg2)}
+.vchip.on{border-color:var(--accent)}
+.vchip.add{border:2px dashed var(--fg3);background:transparent;color:var(--accent);justify-content:center;align-items:center;min-width:80px}
+.price{background:var(--card);border-radius:12px;padding:16px;text-align:center}
+.price .cap{font-size:13px;color:var(--fg2)}
+.price .big{font-size:48px;font-weight:700;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.price .rng{font-size:14px;color:var(--fg2)}
+.bd .row{min-height:40px;font-size:15px}
+.bd .row.tot{font-weight:600}
+.bd .row.tot .val{color:var(--fg)}
+
+/* ---------- 電腦版 ---------- */
+@media (min-width:900px){
+  :root{--tabh:0px}
+  .tabbar{display:none}
+  .topbar{display:flex;position:sticky;top:0;z-index:1100;background:var(--bar);border-bottom:.5px solid var(--sep);padding:10px 24px;align-items:center;gap:24px}
+  .topbar .brand{font-size:18px;font-weight:700}
+  .topbar .seg{width:auto}
+  .topbar .seg button{padding:6px 18px}
+  .topbar .warn{margin-left:auto;font-size:13px;color:var(--orange-t)}
+  .page{padding-top:16px;padding-bottom:40px}
+  #v-quote.on{display:flex;align-items:stretch;gap:16px;padding:16px 24px 24px;height:calc(100vh - 57px);height:calc(100dvh - 57px);min-height:560px}
+  #mapcol{position:relative;inset:auto;flex:1;min-width:0;border-radius:12px;overflow:hidden}
+  .sheet{position:relative;height:auto!important;width:400px;flex:none;background:transparent;box-shadow:none;border-radius:0;gap:10px;overflow-y:auto;overscroll-behavior:contain}
+  .grab{display:none}
+  .ptcard{position:relative;top:auto;left:auto;right:auto;max-width:none;margin:0;box-shadow:none;border-radius:12px;z-index:5}
+  .pt:first-child{border-radius:12px 12px 0 0}
+  .sheet-body{overflow:visible;padding:0;flex:none}
+  .sumbar{border-radius:12px;border-top:0;padding:12px 14px;position:sticky;bottom:0;z-index:4;box-shadow:0 -1px 0 var(--sep),0 -8px 16px var(--bg)}
+  .h-mobile{display:none!important}
+}
+
+/* 報價單預覽、修改頁 */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:2000;display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
+.modal .box{background:var(--bg);border-radius:18px;max-width:440px;width:100%;max-height:100%;display:flex;flex-direction:column;overflow:hidden}
+.modal .box .scroll{overflow-y:auto;padding:14px}
+.modal img{width:100%;border-radius:10px;display:block;box-shadow:0 2px 10px rgba(0,0,0,.15)}
+.modal .acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 14px 14px}
+.stepper{display:flex;align-items:center;justify-content:center;gap:16px;padding:20px 12px}
+.stepper button{width:48px;height:48px;border-radius:50%;border:0;background:var(--fill);color:var(--accent);font-size:26px;line-height:1;flex:none}
+.stepper input{min-width:2ch;max-width:6ch;text-align:center;font-size:46px;font-weight:700;border:0;background:transparent;outline:none;font-variant-numeric:tabular-nums}
+.stepper .u{font-size:22px;color:var(--fg2);font-weight:600}
+.presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.presets button{border:0;background:var(--card);border-radius:10px;padding:9px 4px;font-size:15px}
+.presets button.on{background:var(--accent);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .stat{background:var(--card);border-radius:12px;padding:12px 14px}
 .stat .k{font-size:13px;color:var(--fg2)}
 .stat .v{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:2px}
-.hist{background:var(--card);border-radius:12px;padding:12px 16px;margin-bottom:10px}
+.hist{background:var(--card);border-radius:12px;padding:12px 14px;margin-bottom:10px}
 .hist .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
-.hist .route-n{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.hist .rn{font-weight:600;min-width:0;overflow-wrap:anywhere}
 .hist .amt{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .hist .meta{font-size:13px;color:var(--fg2);margin-top:3px}
-.hist .act{display:flex;gap:18px;margin-top:10px;font-size:15px;flex-wrap:wrap;align-items:center}
-.hist .act .link{font-size:15px}
 .hist .cal{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:15px;flex-wrap:wrap}
-.hist .cal input{background:var(--fill);border-radius:8px;padding:6px 10px;width:110px;font-size:15px}
-.empty{text-align:center;color:var(--fg2);padding:40px 16px;font-size:15px}
-.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(20px);background:rgba(30,30,30,.92);color:#fff;padding:10px 18px;border-radius:20px;font-size:15px;opacity:0;pointer-events:none;transition:all .25s;z-index:2000;max-width:calc(100% - 32px);text-align:center}
-.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-.veh-card{margin-bottom:12px}
-.spin{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-3px;margin-right:8px}
-@keyframes sp{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
-.hidden{display:none!important}
-.mono{font-variant-numeric:tabular-nums}
-.leaflet-control-attribution{font-size:9px}
+.hist .cal input{background:var(--fill);border-radius:8px;padding:6px 10px;width:110px;font-size:15px;border:0;outline:none}
+.hist .act{display:flex;gap:18px;margin-top:10px;flex-wrap:wrap}
 </style>
 </head>
 <body>
 
-<!-- ============ 報價 ============ -->
+<header class="topbar">
+  <span class="brand">Flete GT</span>
+  <nav class="seg" id="topTabs">
+    <button data-tab="quote" class="on" data-i18n="tQuote">報價</button>
+    <button data-tab="history" data-i18n="tHistory">紀錄</button>
+    <button data-tab="settings" data-i18n="tSettings">設定</button>
+  </nav>
+  <span class="warn hidden" id="topWarn"></span>
+</header>
+
+<!-- ================= 報價 ================= -->
 <section class="view on" id="v-quote">
-<div class="wrap">
-  <h1 data-i18n="tQuote">報價</h1>
-  <div id="fuelBanner" class="banner hidden">
-    <span class="lbl" id="fuelBannerTxt"></span>
-    <button class="link" data-goto="settings" data-i18n="update">更新</button>
-  </div>
-
-  <div id="map"></div>
-  <div class="map-hint" data-i18n="mapHint">點選一個地點欄位，再點地圖就能放大頭針；大頭針可以拖動微調。</div>
-
-  <div class="sec-h" data-i18n="hPoints">路線</div>
-  <div class="group" id="points"></div>
-  <div class="chips" id="placeChips"></div>
-  <div class="btns">
-    <button class="btn sec" id="addStop" data-i18n="addStop">＋ 新增停靠點</button>
-    <button class="btn sec" id="swapPts" data-i18n="swap">⇅ 起終點互換</button>
-  </div>
-
-  <div class="sec-h" data-i18n="hTrip">這一趟</div>
-  <div class="group" id="tripOpts"></div>
-
-  <div style="margin-top:18px"><button class="btn" id="calcBtn" data-i18n="calc">計算路線與運費</button></div>
-
-  <div id="routeBox" class="hidden">
-    <div class="sec-h" data-i18n="hRoutes">選擇路線</div>
-    <div class="group" id="routes"></div>
-    <div id="crossBox"></div>
-  </div>
-
-  <div id="distBox">
-    <div class="sec-h" data-i18n="hDist">距離（可手動修改）</div>
-    <div class="group">
-      <div class="row"><span class="lbl" data-i18n="kmOut">去程</span><input class="num" type="number" inputmode="decimal" id="kmOut" step="0.1" min="0" placeholder="0"><span class="unit">km</span></div>
-      <div class="row" id="kmRetRow"><span class="lbl" data-i18n="kmRet">回程</span><input class="num" type="number" inputmode="decimal" id="kmRet" step="0.1" min="0" placeholder="0"><span class="unit">km</span></div>
-      <div class="row"><span class="lbl"><span data-i18n="buffer">緩衝（繞路、找路）</span></span><input class="num" type="number" inputmode="decimal" id="bufferIn" step="1" min="0"><span class="unit">%</span></div>
+  <div id="mapcol"><div id="map"></div></div>
+  <div class="sheet" id="sheet">
+    <div class="grab" id="grab" role="button" tabindex="0" aria-label="Panel"><span></span></div>
+    <div class="ptcard" id="ptcard">
+      <div id="points"></div>
+      <div class="ptfoot"><button class="link" id="addStop" data-i18n="addStop">＋停靠點</button><button class="link" id="swapPts" data-i18n="swap">⇅ 互換</button></div>
     </div>
-    <div class="sec-f" id="distNote"></div>
-  </div>
-
-  <div id="priceBox" class="hidden">
-    <div class="sec-h" data-i18n="hPrice">建議運費</div>
-    <div class="price">
-      <div class="cap" data-i18n="suggest">建議報價</div>
-      <div class="big" id="pTotal">Q0</div>
-      <div class="rng" id="pRange"></div>
+    <div class="sheet-body" id="sheetBody">
+      <div class="notice warn hidden" id="fuelWarn"></div>
+      <div id="routeArea"></div>
+      <div class="sec-h" data-i18n="hTrip">這一趟</div>
+      <div class="vchips" id="vchips"></div>
+      <div class="chips" id="tripChips"></div>
+      <div class="group hidden" id="tripInputs"></div>
+      <div class="sec-h" data-i18n="hDist">距離（可以手動修改）</div>
+      <div class="group">
+        <label class="row"><span class="lbl" data-i18n="kmOut">去程</span><input class="num" type="number" inputmode="decimal" id="kmOut" step="0.1" min="0" placeholder="0"><span class="unit u-km">公里</span></label>
+        <label class="row" id="kmRetRow"><span class="lbl" data-i18n="kmRet">回程</span><input class="num" type="number" inputmode="decimal" id="kmRet" step="0.1" min="0" placeholder="0"><span class="unit u-km">公里</span></label>
+        <label class="row"><span class="lbl" data-i18n="buffer">緩衝（繞路、找路）</span><input class="num" type="number" inputmode="decimal" id="bufferIn" step="1" min="0"><span class="unit">%</span></label>
+      </div>
+      <div class="sec-f" id="distNote"></div>
+      <div id="priceArea" class="hidden">
+        <div class="price"><div class="cap" data-i18n="suggest">建議報價</div><div class="big" id="pTotal">Q0</div><div class="rng" id="pRange"></div></div>
+        <div class="sec-h" data-i18n="hBreak">費用明細</div>
+        <div class="group bd" id="breakdown"></div>
+        <div class="sec-h" data-i18n="hCustomer">客戶（選填）</div>
+        <div class="group">
+          <label class="row"><span class="lbl" data-i18n="custName">名字</span><input class="txt" type="text" id="custName" autocomplete="off"></label>
+          <label class="row"><span class="lbl" data-i18n="custPhone">電話</span><input class="txt" type="tel" id="custPhone" autocomplete="off" placeholder="0000 0000"></label>
+          <label class="row"><span class="lbl" data-i18n="validFor">有效期限</span><select id="validDays"></select></label>
+        </div>
+        <div class="grid2" style="margin-top:12px">
+          <button class="btn sec" id="saveBtn" data-i18n="save">儲存</button>
+          <button class="btn sec" id="waBtn" data-i18n="waText">WhatsApp 文字</button>
+          <a class="btn sec" id="wazeBtn" target="_blank" rel="noopener" data-i18n="waze">Waze 導航</a>
+          <a class="btn sec" id="gmBtn" target="_blank" rel="noopener" data-i18n="gmaps">Google 導航</a>
+        </div>
+      </div>
     </div>
-    <div class="sec-h" data-i18n="hBreak">費用明細</div>
-    <div class="group bd" id="breakdown"></div>
-    <div style="margin-top:14px"><button class="btn" id="saveQuote" data-i18n="saveQuote">儲存這筆報價</button></div>
-    <div class="btns">
-      <button class="btn sec" id="waBtn" data-i18n="wa">WhatsApp 傳給客戶</button>
-      <button class="btn sec" id="copyBtn" data-i18n="copy">複製報價文字</button>
-      <a class="btn sec" id="wazeBtn" target="_blank" rel="noopener" style="text-align:center;text-decoration:none" data-i18n="waze">用 Waze 導航</a>
-      <a class="btn sec" id="gmBtn" target="_blank" rel="noopener" style="text-align:center;text-decoration:none" data-i18n="gmaps">用 Google Maps 導航</a>
+    <div class="sumbar" id="sumbar">
+      <div class="p"><b id="sumPrice">—</b><span id="sumSub"></span></div>
+      <button class="btn" id="docBtn" data-i18n="doc">報價單</button>
     </div>
   </div>
-</div>
 </section>
 
-<!-- ============ 紀錄 ============ -->
-<section class="view" id="v-history">
-<div class="wrap">
-  <h1 data-i18n="tHistory">紀錄</h1>
+<!-- ================= 紀錄 ================= -->
+<section class="view" id="v-history"><div class="page">
+  <h1 class="h-mobile" data-i18n="tHistory">紀錄</h1>
   <div class="sec-h" id="monthH"></div>
   <div class="stats" id="stats"></div>
   <div class="sec-h" data-i18n="hQuotes">報價紀錄</div>
   <div id="histList"></div>
-  <div class="sec-f" data-i18n="calHint">跑完一趟後，輸入儀表板上實際跑的去程公里數，按「校正」。累積幾趟之後，算出來的距離會越來越接近實際。</div>
-</div>
-</section>
+  <div class="sec-f" data-i18n="calHint"></div>
+</div></section>
 
-<!-- ============ 設定 ============ -->
-<section class="view" id="v-settings">
-<div class="wrap" id="settingsWrap">
-  <h1 data-i18n="tSettings">設定</h1>
-  <div id="settingsBody"></div>
-</div>
-</section>
+<!-- ================= 設定 ================= -->
+<section class="view" id="v-settings"><div class="page" id="settingsPage"></div></section>
 
-<nav class="tabbar">
-  <button class="on" data-tab="quote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span data-i18n="tQuote">報價</span></button>
-  <button data-tab="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span data-i18n="tHistory">紀錄</span></button>
-  <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span data-i18n="tSettings">設定</span></button>
+<nav class="tabbar" id="tabbar">
+  <button class="on" data-tab="quote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span data-i18n="tQuote">報價</span></button>
+  <button data-tab="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span data-i18n="tHistory">紀錄</span></button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span data-i18n="tSettings">設定</span></button>
 </nav>
-<div class="toast" id="toast"></div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="modal hidden" id="docModal"><div class="box">
+  <div class="scroll"><img id="docImg" alt="Cotización"></div>
+  <div class="sec-f" id="docHint" style="margin:0 14px 10px"></div>
+  <div class="acts"><button class="btn sec" id="docClose" data-i18n="close">關閉</button><button class="btn" id="docShare" data-i18n="share">分享</button></div>
+</div></div>
 <input type="file" id="importFile" accept="application/json,.json" class="hidden">
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 'use strict';
-/* ====================== 文字（中文 / 西班牙文） ====================== */
-const I18N = {
+/* ============================== 文字 ============================== */
+const I18N={
 zh:{
- tQuote:'報價',tHistory:'紀錄',tSettings:'設定',update:'更新',
- mapHint:'點選一個地點欄位，再點地圖就能放大頭針；大頭針可以拖動微調。',
- hPoints:'路線',addStop:'＋ 新增停靠點',swap:'⇅ 起終點互換',hTrip:'這一趟',
- calc:'計算路線與運費',calcing:'計算中…',hRoutes:'選擇路線',hDist:'距離（可手動修改）',
- kmOut:'去程',kmRet:'回程',buffer:'緩衝（繞路、找路）',hPrice:'建議運費',suggest:'建議報價',
- hBreak:'費用明細',saveQuote:'儲存這筆報價',wa:'WhatsApp',copy:'複製報價',
- waze:'Waze 導航',gmaps:'Google 導航',hQuotes:'報價紀錄',
- calHint:'跑完一趟後，輸入儀表板上實際跑的去程公里數，按「校正」。累積幾趟之後，算出來的距離會越來越接近實際。',
- start:'起點',end:'終點',stop:'停靠點',
- phPoint:'搜尋地址、貼上定位連結或座標',
+ tQuote:'報價',tHistory:'紀錄',tSettings:'設定',
+ addStop:'＋停靠點',swap:'⇅ 互換',hTrip:'這一趟',hDist:'距離（可以手動修改）',kmOut:'去程',kmRet:'回程',buffer:'緩衝（繞路、找路）',
+ suggest:'建議報價',hBreak:'費用明細',hCustomer:'客戶（選填）',custName:'名字',custPhone:'電話',validFor:'有效期限',
+ save:'儲存',saved:'已儲存',waText:'WhatsApp 文字',waze:'Waze 導航',gmaps:'Google 導航',doc:'報價單',close:'關閉',share:'分享',
+ km:'公里',h:'小時',min:'分',days:'{n} 天',
+ phStart:'起點：搜尋地址或貼上定位',phEnd:'終點：搜尋地址或貼上定位',phStop:'停靠點：搜尋地址或貼上定位',
  gps:'用目前位置',search:'搜尋',savePlace:'存成常用地點',del:'刪除',
- vehicle:'車輛',retTrip:'算回程（空車回來）',terrain:'山路或載重多',night:'夜間',holiday:'假日',bulky:'大件或重貨',
- waitH:'預計等待',tolls:'過路費',hours:'小時',
- noResult:'找不到這個地址。可以在 Google Maps 長按那個地點，複製座標貼到這裡。',
- shortLink:'這是短網址，網頁讀不到裡面的位置。請在瀏覽器打開它，再複製網址列的完整網址，或直接複製座標貼上。',
- needPts:'請至少設定起點和終點',noGps:'無法取得目前位置，請確認已允許定位',
- routeErr:'路線計算失敗：',offlineManual:'目前算不了路線，你可以直接在下面輸入公里數。',
- truck:'貨車路線',car:'汽車路線',alt:'替代路線',fastest:'建議',
- crossOk:'兩個地圖服務的距離差不多（差 {d}%），可以放心。',
- crossWarn:'注意：兩個地圖服務的距離差了 {d}%（{a} km 對 {b} km）。請看地圖上的路線，確認哪條才是他真的會走的。',
- crossNone:'只有一個地圖服務可比對。直線距離是 {s} km，道路距離是直線的 {r} 倍。',
- crossOdd:'道路距離是直線的 {r} 倍，偏高，請看一下地圖上的路線對不對。',
- crossFail:'第二個地圖服務沒有回應，這次沒辦法比對。',
- distNote:'計算用距離：去程 {o} km{r}。{c}',distRet:'、回程 {r} km',
- calApplied:'已套用校正 ×{f}',
- bFuelOut:'去程油錢',bFuelRet:'回程油錢',bTerrain:'山路/載重加成',bWear:'車輛耗損',bTime:'行車時間',
- bWait:'等待時間',bTolls:'過路費',bSub:'成本小計',bProfit:'利潤',bNight:'夜間加價',bHoliday:'假日加價',
- bBulky:'大件加價',bMin:'未達最低收費，補到',bRound:'湊整數',bTotal:'報價',
- fuelLine:'{g} 加侖 × Q{p}',range:'可議價範圍 Q{l} – Q{h}',
- saved:'已儲存',copied:'已複製',copyFail:'無法複製，請長按文字手動複製',
- monthH:'{m} 本月',sTrips:'趟數',sKm:'公里數',sRev:'報價總額',sFuel:'油錢',
- histEmpty:'還沒有報價紀錄。在報價頁按「儲存這筆報價」就會出現在這裡。',
- actualKm:'實際去程',calibrate:'校正',load:'載入修改',delConfirm:'再按一次刪除',
- calDone:'已校正，目前系數 ×{f}',actual:'實際 {a} km',
- fuelOld:'油價已經 {d} 天沒更新，算出來的運費可能不準。',
- // settings
- sLang:'語言',sVeh:'車輛',vehName:'名稱',fuelType:'油種',kmplL:'油耗（載貨）',kmplE:'油耗（空車）',
- kmpg:'km/加侖',vH:'車高',vW:'總重',vHint:'車高和總重用來避開貨車過不去的路（需要 OpenRouteService 金鑰）。',
- addVeh:'＋ 新增車輛',delVeh:'刪除這台車',
- sFuel:'油價（每加侖）',diesel:'柴油 Diésel',regular:'汽油 Regular',super:'汽油 Súper',updated:'油價更新日期',
- fuelHint:'瓜地馬拉油價每週變動，可以看能源礦業部（MEM）公布的價格。按下面的按鈕會把日期改成今天。',
- fuelToday:'油價已更新，日期設為今天',
- sFees:'額外費用（打開才會算進去）',
- fProfit:'利潤',fProfitMode:'利潤算法',pct:'百分比',perKm:'每公里',
- fWear:'車輛耗損保養',fTime:'行車時間',fWait:'等待時間',fTolls:'過路費',fMin:'最低收費',
- fNight:'夜間加價',fHoliday:'假日加價',fBulky:'大件/重貨加價',fTerrain:'山路/載重油耗加成',
- perKmU:'Q/km',perHU:'Q/小時',
- feeHint:'打開的項目會出現在報價頁的「這一趟」，每趟可以再選要不要加。',
- sQuote:'報價方式',defBuffer:'預設緩衝',rangePct:'議價範圍',roundTo:'湊整數到',none:'不湊',
- sCal:'距離校正',calOn:'使用校正',calInfo:'已記錄 {n} 趟，目前系數 ×{f}',calNone:'還沒有校正紀錄',calReset:'清除校正紀錄',
- calHint2:'系數 = 實際公里 ÷ 地圖公里，取最近 10 趟的平均。',
- sMaps:'地圖服務',orsKey:'OpenRouteService 金鑰',ghKey:'GraphHopper 金鑰',
- mapsHint:'沒填金鑰也能用（用免費的 OSRM 汽車路線）。填 OpenRouteService 金鑰會改用貨車路線；再填 GraphHopper 可以多一個服務比對距離。金鑰只存在這支手機裡，別人打開網址也用不到你的額度。',
- usage:'今天使用次數',
- sPlaces:'常用地點',placesEmpty:'在報價頁地點欄位旁按星號就能存。',
- sData:'資料',exp:'匯出備份',imp:'匯入備份',expHint:'紀錄只存在這支手機的瀏覽器裡。清除瀏覽器資料或換手機前，先匯出備份檔。',
- imported:'已匯入備份',importErr:'這個檔案不是正確的備份檔',
- placeName:'地點名稱',placeSaved:'已存成常用地點',
- example:'範例',
+ noResult:'找不到的話，在 Google Maps 長按那個地點，複製座標貼到這裡。',
+ shortLink:'這是短網址，網頁讀不到裡面的位置。請在瀏覽器打開它，複製網址列的完整網址，或直接複製座標貼上。',
+ searching:'搜尋中…',noGps:'無法取得目前位置，請確認已允許定位',
+ hRoutes:'選擇路線',calcing:'計算路線中…',recalc:'重新計算',routeErr:'路線計算失敗（{e}）。可以直接在下面輸入公里數。',
+ needPts:'在上方設定起點和終點，就會自動算路線。',
+ best:'建議路線',routeN:'路線 {n}',truck:'貨車可走',car:'汽車路線',via:'經 {v}',
+ more:'多',less:'少',slower:'慢',faster:'快',fuelMore:'多 Q{q} 油錢',fuelLess:'省 Q{q} 油錢',
+ crossOk:'兩個地圖服務只差 {d}%',crossWarn:'兩個地圖服務差 {d}%，請看地圖確認路線',crossFail:'第二個地圖服務沒有回應',
+ crossOnly:'只用一個地圖服務（汽車路線）',crossOdd:'道路距離是直線的 {r} 倍，偏高，請看地圖確認',
+ distNote:'計算用：去程 {o} 公里{r}。{c}',distRet:'、回程 {r} 公里',calApplied:'已套用校正 ×{f}。',
+ bFuelOut:'去程油錢',bFuelRet:'回程油錢',bTerrain:'山路／載重加成',bWear:'車輛耗損',bTime:'行車時間',bWait:'等待時間',bTolls:'過路費',
+ bSub:'成本小計',bProfit:'利潤',bNight:'夜間加價',bHoliday:'假日加價',bBulky:'大件加價',bMin:'補到最低收費',bRound:'湊整數',bTotal:'報價',
+ fuelLine:'{g} 加侖 × Q{p}',range:'可議價範圍 Q{l} – Q{h}',sumSub:'去 {o} 公里{r}',sumRet:' + 回 {r} 公里',sumEmpty:'設定起點和終點',
+ fuelOld:'油價已經 {d} 天沒更新，運費可能不準。',fuelGo:'去更新',
+ waitH:'預計等待',tollsQ:'過路費',
+ vehSub:'{f}・{k} 公里/加侖',addVeh:'＋ 新增',
+ sTrips:'趟數',sKm:'公里數',sRev:'報價總額',sFuel:'油錢',hQuotes:'報價紀錄',
+ histEmpty:'還沒有報價紀錄。在報價頁按「儲存」或「報價單」就會出現在這裡。',
+ actualKm:'實際去程',calibrate:'校正',load:'載入（用現在油價重算）',delConfirm:'再按一次刪除',calDone:'已校正，目前系數 ×{f}',actual:'實際 {a} 公里',
+ calHint:'跑完一趟後，輸入儀表板上實際跑的去程公里數，按「校正」。累積幾趟之後，算出來的距離會越來越接近實際。',
+ docHint:'按「分享」可以直接選 WhatsApp 傳給客戶。',docHintDl:'這個瀏覽器不能直接分享圖片，按「下載」存到手機，再從 WhatsApp 傳送。',download:'下載',
+ sGQuote:'報價',sGMap:'距離與地圖',sGData:'資料',
+ sVeh:'車輛',sFuel:'油價',sFees:'額外費用',sQuote:'報價方式',sDoc:'報價單資料',sCal:'距離校正',sMaps:'地圖服務',sPlaces:'常用地點',sData:'備份與還原',
+ nVeh:'{n} 台',nOn:'開了 {n} 項',roundSum:'湊到 Q{n}',roundNone:'不湊整數',docSum:'店名、電話',calSum:'×{f}・{n} 趟',calNoneSum:'還沒校正',
+ mapsOk:'已連線',mapsNone:'未設定',nPlaces:'{n} 個',daysOld:'油價 {d} 天沒更新',
+ defVeh:'貨車',vehName:'名稱',fuelType:'油種',kmplL:'油耗（載貨）',kmplE:'油耗（空車）',kmpg:'公里/加侖',vH:'車高',vW:'總重',m:'公尺',t:'公噸',
+ vHint:'車高和總重用來避開貨車過不去的路（地圖服務要先連線）。',delVeh:'刪除這台車',
+ diesel:'柴油',regular:'普通汽油',super:'高級汽油',updated:'油價日期',fuelToday:'油價已更新，日期設為今天',
+ fuelHint:'瓜地馬拉油價每週變動，可以看能源礦業部（MEM）公布的價格。改完按上面的按鈕，日期會變成今天。',
+ gCosts:'每趟都會算',gExtras:'加價（報價時再勾選）',feesHint:'點一項進去修改。沒開的項目顯示「關閉」，不會算進報價。',off:'關閉',
+ fProfit:'利潤',fTerrain:'山路／載重油耗',fWear:'車輛耗損保養',fTime:'行車時間',fWait:'等待時間',fMin:'最低收費',fTolls:'過路費',fNight:'夜間',fHoliday:'假日',fBulky:'大件或重貨',
+ sumPct:'成本的 {v}%',sumPlus:'+{v}%',sumQkm:'Q{v}／公里',sumQh:'Q{v}／小時',sumQ:'Q{v}',sumTolls:'每趟填金額',
+ useFee:'算進報價',howCalc:'怎麼算',pctMode:'成本的百分比',kmMode:'每公里固定金額',example:'舉例',
+ exChange:'以 {trip} 這趟為例，報價從 Q{a} 變成 Q{b}。',exSame:'以 {trip} 這趟為例，目前不影響報價（Q{a}）。',exTrip:'42 公里來回',
+ exTolls:'過路費每趟不一樣，打開後在報價頁的「這一趟」填金額。',exExtra:'報價時在「這一趟」勾選才會加。',exOff:'（目前關閉）',
+ defBuffer:'預設緩衝',rangePct:'議價範圍',roundTo:'湊整數到',none:'不湊',
+ docName:'店名',docPhone:'WhatsApp',docClosing:'結尾一句話',docValid:'預設有效期限',docBreak:'顯示費用明細',docOn:'會印在報價單上（報價單是西班牙文）',
+ calOn:'使用校正',calInfo:'已記錄 {n} 趟，目前系數 ×{f}',calNone:'還沒有校正紀錄',calReset:'清除校正紀錄',calHint2:'系數 = 實際公里 ÷ 地圖公里，取最近 10 趟的平均。到「紀錄」輸入實際公里數就會加入。',
+ workerUrl:'伺服器網址',workerTest:'測試連線',workerOk:'連線成功，會用貨車路線',workerBad:'連不上伺服器（{e}）',
+ mapsHint:'金鑰放在你的 Cloudflare 伺服器裡，手機和網頁都看不到。網址通常寫在 config.js，不用在這裡填；這裡填的會蓋過 config.js。',
+ mapsNoWorker:'還沒設定伺服器，目前用免費的 OSRM 汽車路線，也沒有第二個服務可以比對。',
+ usage:'今天使用次數',placesEmpty:'在報價頁地點欄位旁按星號就能存。',
+ exp:'匯出備份',imp:'匯入備份',expHint:'紀錄只存在這支手機的瀏覽器裡。清除瀏覽器資料或換手機前，先匯出備份檔。',imported:'已匯入備份',importErr:'這個檔案不是正確的備份檔',
+ placeSaved:'已存成常用地點：{n}',
 },
 es:{
- tQuote:'Cotizar',tHistory:'Historial',tSettings:'Ajustes',update:'Actualizar',
- mapHint:'Toca un campo de lugar y luego toca el mapa para poner el pin; puedes arrastrar el pin para ajustarlo.',
- hPoints:'Ruta',addStop:'＋ Agregar parada',swap:'⇅ Invertir',hTrip:'Este viaje',
- calc:'Calcular ruta y flete',calcing:'Calculando…',hRoutes:'Elegir ruta',hDist:'Distancia (se puede editar)',
- kmOut:'Ida',kmRet:'Regreso',buffer:'Margen (desvíos)',hPrice:'Flete sugerido',suggest:'Precio sugerido',
- hBreak:'Detalle de costos',saveQuote:'Guardar cotización',wa:'WhatsApp',copy:'Copiar',
- waze:'Waze',gmaps:'Google Maps',hQuotes:'Cotizaciones',
- calHint:'Después del viaje, escribe los km reales de ida que marcó el tablero y toca «Calibrar». Con unos viajes, la distancia calculada se acerca cada vez más a la real.',
- start:'Origen',end:'Destino',stop:'Parada',
- phPoint:'Busca dirección, pega enlace de ubicación o coordenadas',
+ tQuote:'Cotizar',tHistory:'Historial',tSettings:'Ajustes',
+ addStop:'＋Parada',swap:'⇅ Invertir',hTrip:'Este viaje',hDist:'Distancia (se puede editar)',kmOut:'Ida',kmRet:'Regreso',buffer:'Margen (desvíos)',
+ suggest:'Precio sugerido',hBreak:'Detalle de costos',hCustomer:'Cliente (opcional)',custName:'Nombre',custPhone:'Teléfono',validFor:'Validez',
+ save:'Guardar',saved:'Guardado',waText:'Texto WhatsApp',waze:'Waze',gmaps:'Google Maps',doc:'Cotización',close:'Cerrar',share:'Compartir',
+ km:'km',h:'h',min:'min',days:'{n} días',
+ phStart:'Origen: busca dirección o pega ubicación',phEnd:'Destino: busca dirección o pega ubicación',phStop:'Parada: busca dirección o pega ubicación',
  gps:'Usar mi ubicación',search:'Buscar',savePlace:'Guardar lugar',del:'Eliminar',
- vehicle:'Vehículo',retTrip:'Incluir regreso (vacío)',terrain:'Montaña o mucha carga',night:'Nocturno',holiday:'Feriado',bulky:'Carga grande o pesada',
- waitH:'Espera estimada',tolls:'Peajes',hours:'horas',
- noResult:'No se encontró la dirección. En Google Maps mantén presionado el lugar, copia las coordenadas y pégalas aquí.',
+ noResult:'Si no aparece, en Google Maps mantén presionado el lugar, copia las coordenadas y pégalas aquí.',
  shortLink:'Es un enlace corto y la página no puede leer la ubicación. Ábrelo en el navegador y copia la dirección completa, o copia las coordenadas.',
- needPts:'Pon al menos origen y destino',noGps:'No se pudo obtener tu ubicación; revisa el permiso',
- routeErr:'No se pudo calcular la ruta: ',offlineManual:'Ahora no se puede calcular la ruta. Escribe los km abajo.',
- truck:'Ruta de camión',car:'Ruta de carro',alt:'Alternativa',fastest:'Sugerida',
- crossOk:'Los dos servicios de mapas coinciden (diferencia {d}%).',
- crossWarn:'Ojo: los dos servicios difieren {d}% ({a} km contra {b} km). Revisa la ruta en el mapa y confirma cuál vas a tomar.',
- crossNone:'Solo hay un servicio para comparar. La línea recta es {s} km; la ruta es {r} veces la recta.',
- crossOdd:'La ruta es {r} veces la línea recta, es alto. Revisa la ruta en el mapa.',
- crossFail:'El segundo servicio no respondió; esta vez no se pudo comparar.',
- distNote:'Distancia usada: ida {o} km{r}. {c}',distRet:', regreso {r} km',
- calApplied:'Calibración ×{f} aplicada',
- bFuelOut:'Combustible ida',bFuelRet:'Combustible regreso',bTerrain:'Recargo montaña/carga',bWear:'Desgaste',bTime:'Tiempo de manejo',
- bWait:'Tiempo de espera',bTolls:'Peajes',bSub:'Subtotal costos',bProfit:'Ganancia',bNight:'Recargo nocturno',bHoliday:'Recargo feriado',
- bBulky:'Recargo carga grande',bMin:'Tarifa mínima, se sube a',bRound:'Redondeo',bTotal:'Precio',
- fuelLine:'{g} gal × Q{p}',range:'Rango para negociar Q{l} – Q{h}',
- saved:'Guardado',copied:'Copiado',copyFail:'No se pudo copiar; mantén presionado el texto',
- monthH:'{m} este mes',sTrips:'Viajes',sKm:'Kilómetros',sRev:'Total cotizado',sFuel:'Combustible',
- histEmpty:'Aún no hay cotizaciones. Toca «Guardar cotización» y aparecerán aquí.',
- actualKm:'Ida real',calibrate:'Calibrar',load:'Cargar y editar',delConfirm:'Toca otra vez para borrar',
- calDone:'Calibrado, factor actual ×{f}',actual:'real {a} km',
- fuelOld:'Los precios del combustible tienen {d} días sin actualizar; el flete puede salir mal.',
- sLang:'Idioma',sVeh:'Vehículos',vehName:'Nombre',fuelType:'Combustible',kmplL:'Rendimiento (cargado)',kmplE:'Rendimiento (vacío)',
- kmpg:'km/gal',vH:'Altura',vW:'Peso total',vHint:'La altura y el peso sirven para evitar calles donde no pasa el camión (necesita clave de OpenRouteService).',
- addVeh:'＋ Agregar vehículo',delVeh:'Eliminar este vehículo',
- sFuel:'Precio por galón',diesel:'Diésel',regular:'Regular',super:'Súper',updated:'Fecha de precios',
- fuelHint:'Los precios cambian cada semana; puedes ver los del Ministerio de Energía y Minas (MEM). El botón pone la fecha de hoy.',
- fuelToday:'Precios actualizados con fecha de hoy',
- sFees:'Cargos extra (solo cuentan si están activos)',
- fProfit:'Ganancia',fProfitMode:'Cómo calcular ganancia',pct:'Porcentaje',perKm:'Por km',
- fWear:'Desgaste y mantenimiento',fTime:'Tiempo de manejo',fWait:'Tiempo de espera',fTolls:'Peajes',fMin:'Tarifa mínima',
- fNight:'Recargo nocturno',fHoliday:'Recargo feriado',fBulky:'Recargo carga grande/pesada',fTerrain:'Recargo montaña/carga (más consumo)',
- perKmU:'Q/km',perHU:'Q/hora',
- feeHint:'Los cargos activos aparecen en «Este viaje» y en cada viaje eliges si aplican.',
- sQuote:'Cotización',defBuffer:'Margen por defecto',rangePct:'Rango para negociar',roundTo:'Redondear a',none:'No',
- sCal:'Calibración de distancia',calOn:'Usar calibración',calInfo:'{n} viajes registrados, factor ×{f}',calNone:'Aún no hay calibración',calReset:'Borrar calibración',
- calHint2:'Factor = km reales ÷ km del mapa, promedio de los últimos 10 viajes.',
- sMaps:'Servicios de mapas',orsKey:'Clave OpenRouteService',ghKey:'Clave GraphHopper',
- mapsHint:'Funciona sin claves (rutas de carro gratis de OSRM). Con la clave de OpenRouteService usa rutas de camión; con GraphHopper hay un segundo servicio para comparar. Las claves se guardan solo en este teléfono.',
- usage:'Usos de hoy',
- sPlaces:'Lugares frecuentes',placesEmpty:'Toca la estrella junto a un lugar en Cotizar para guardarlo.',
- sData:'Datos',exp:'Exportar respaldo',imp:'Importar respaldo',expHint:'El historial vive solo en el navegador de este teléfono. Exporta un respaldo antes de borrar datos o cambiar de teléfono.',
- imported:'Respaldo importado',importErr:'Ese archivo no es un respaldo válido',
- placeName:'Nombre del lugar',placeSaved:'Lugar guardado',
- example:'Ejemplo',
+ searching:'Buscando…',noGps:'No se pudo obtener tu ubicación; revisa el permiso',
+ hRoutes:'Elegir ruta',calcing:'Calculando ruta…',recalc:'Calcular de nuevo',routeErr:'No se pudo calcular la ruta ({e}). Puedes escribir los km abajo.',
+ needPts:'Pon origen y destino arriba y la ruta se calcula sola.',
+ best:'Ruta sugerida',routeN:'Ruta {n}',truck:'Apta camión',car:'Ruta de carro',via:'por {v}',
+ more:'+',less:'−',slower:'más lenta',faster:'más rápida',fuelMore:'Q{q} más de combustible',fuelLess:'Q{q} menos de combustible',
+ crossOk:'Los dos mapas difieren solo {d}%',crossWarn:'Los dos mapas difieren {d}%; revisa la ruta',crossFail:'El segundo mapa no respondió',
+ crossOnly:'Un solo servicio de mapas (ruta de carro)',crossOdd:'La ruta es {r} veces la línea recta; revísala en el mapa',
+ distNote:'Se usa: ida {o} km{r}. {c}',distRet:', regreso {r} km',calApplied:'Calibración ×{f} aplicada.',
+ bFuelOut:'Combustible ida',bFuelRet:'Combustible regreso',bTerrain:'Recargo montaña/carga',bWear:'Desgaste',bTime:'Tiempo de manejo',bWait:'Tiempo de espera',bTolls:'Peajes',
+ bSub:'Subtotal costos',bProfit:'Ganancia',bNight:'Recargo nocturno',bHoliday:'Recargo feriado',bBulky:'Recargo carga grande',bMin:'Ajuste a tarifa mínima',bRound:'Redondeo',bTotal:'Precio',
+ fuelLine:'{g} gal × Q{p}',range:'Rango para negociar Q{l} – Q{h}',sumSub:'Ida {o} km{r}',sumRet:' + regreso {r} km',sumEmpty:'Pon origen y destino',
+ fuelOld:'Los precios tienen {d} días sin actualizar; el flete puede salir mal.',fuelGo:'Actualizar',
+ waitH:'Espera estimada',tollsQ:'Peajes',
+ vehSub:'{f} · {k} km/gal',addVeh:'＋ Agregar',
+ sTrips:'Viajes',sKm:'Kilómetros',sRev:'Total cotizado',sFuel:'Combustible',hQuotes:'Cotizaciones',
+ histEmpty:'Aún no hay cotizaciones. Toca «Guardar» o «Cotización» y aparecerán aquí.',
+ actualKm:'Ida real',calibrate:'Calibrar',load:'Cargar (con precios actuales)',delConfirm:'Toca otra vez para borrar',calDone:'Calibrado, factor ×{f}',actual:'real {a} km',
+ calHint:'Después del viaje, escribe los km reales de ida y toca «Calibrar». Con unos viajes la distancia se acerca cada vez más a la real.',
+ docHint:'Toca «Compartir» y elige WhatsApp para enviarla al cliente.',docHintDl:'Este navegador no puede compartir imágenes. Toca «Descargar» y envíala desde WhatsApp.',download:'Descargar',
+ sGQuote:'Cotización',sGMap:'Distancia y mapas',sGData:'Datos',
+ sVeh:'Vehículos',sFuel:'Combustible',sFees:'Cargos extra',sQuote:'Forma de cotizar',sDoc:'Datos de la cotización',sCal:'Calibración',sMaps:'Servicio de mapas',sPlaces:'Lugares frecuentes',sData:'Respaldo',
+ nVeh:'{n}',nOn:'{n} activos',roundSum:'a Q{n}',roundNone:'sin redondeo',docSum:'nombre, teléfono',calSum:'×{f} · {n} viajes',calNoneSum:'sin calibrar',
+ mapsOk:'Conectado',mapsNone:'Sin configurar',nPlaces:'{n}',daysOld:'Precios con {d} días',
+ defVeh:'Camión',vehName:'Nombre',fuelType:'Combustible',kmplL:'Rendimiento cargado',kmplE:'Rendimiento vacío',kmpg:'km/gal',vH:'Altura',vW:'Peso total',m:'m',t:'t',
+ vHint:'La altura y el peso evitan calles donde no pasa el camión (requiere el servicio de mapas conectado).',delVeh:'Eliminar vehículo',
+ diesel:'Diésel',regular:'Regular',super:'Súper',updated:'Fecha de precios',fuelToday:'Precios actualizados hoy',
+ fuelHint:'Los precios cambian cada semana; revisa los del Ministerio de Energía y Minas (MEM). Después toca el botón para poner la fecha de hoy.',
+ gCosts:'Se cobran en cada viaje',gExtras:'Recargos (se marcan al cotizar)',feesHint:'Toca un cargo para cambiarlo. Los apagados dicen «Apagado» y no se cobran.',off:'Apagado',
+ fProfit:'Ganancia',fTerrain:'Montaña o carga pesada',fWear:'Desgaste y mantenimiento',fTime:'Tiempo de manejo',fWait:'Tiempo de espera',fMin:'Tarifa mínima',fTolls:'Peajes',fNight:'Nocturno',fHoliday:'Feriado',fBulky:'Carga grande o pesada',
+ sumPct:'{v}% del costo',sumPlus:'+{v}%',sumQkm:'Q{v}/km',sumQh:'Q{v}/hora',sumQ:'Q{v}',sumTolls:'monto por viaje',
+ useFee:'Incluir en el precio',howCalc:'Cómo se calcula',pctMode:'% del costo',kmMode:'Monto por km',example:'Ejemplo',
+ exChange:'Para {trip}, el precio pasa de Q{a} a Q{b}.',exSame:'Para {trip}, ahora no cambia el precio (Q{a}).',exTrip:'un viaje de 42 km ida y vuelta',
+ exTolls:'Los peajes cambian en cada viaje; al activarlo escribe el monto en «Este viaje».',exExtra:'Solo se suma si lo marcas en «Este viaje».',exOff:'(Ahora apagado)',
+ defBuffer:'Margen por defecto',rangePct:'Rango para negociar',roundTo:'Redondear a',none:'No',
+ docName:'Nombre del negocio',docPhone:'WhatsApp',docClosing:'Frase final',docValid:'Validez por defecto',docBreak:'Mostrar detalle de costos',docOn:'Sale en la cotización (en español)',
+ calOn:'Usar calibración',calInfo:'{n} viajes, factor ×{f}',calNone:'Aún no hay calibración',calReset:'Borrar calibración',calHint2:'Factor = km reales ÷ km del mapa, promedio de los últimos 10 viajes. Se agrega al calibrar en el Historial.',
+ workerUrl:'Dirección del servidor',workerTest:'Probar conexión',workerOk:'Conectado; usa rutas de camión',workerBad:'No se pudo conectar ({e})',
+ mapsHint:'La clave está guardada en tu servidor de Cloudflare; no aparece en el teléfono ni en la página. Normalmente la dirección va en config.js; lo que escribas aquí la reemplaza.',
+ mapsNoWorker:'Sin servidor configurado: se usan rutas de carro gratis de OSRM y no hay segundo servicio para comparar.',
+ usage:'Usos de hoy',placesEmpty:'Toca la estrella junto a un lugar en Cotizar para guardarlo.',
+ exp:'Exportar respaldo',imp:'Importar respaldo',expHint:'El historial vive solo en el navegador de este teléfono. Exporta un respaldo antes de borrar datos o cambiar de teléfono.',imported:'Respaldo importado',importErr:'Ese archivo no es un respaldo válido',
+ placeSaved:'Lugar guardado: {n}',
 }};
 
-/* ====================== 儲存 ====================== */
-const LS = {
-  get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
-  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-};
+/* ============================== 資料 ============================== */
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const uid=()=>Math.random().toString(36).slice(2,9);
 const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-
-const DEFAULTS = {
+const DEFAULTS={
   lang:'zh',
-  vehicles:[{id:'v1',name:'Camión',fuel:'diesel',kmplL:10,kmplE:13,height:3.5,weight:7.5}],
-  vehicleId:'v1',
+  vehicles:[{id:'v1',name:'',fuel:'diesel',kmplL:10,kmplE:13,height:3.5,weight:7.5}],vehicleId:'v1',
   prices:{diesel:39.69,regular:28.49,super:30.99,updated:'2026-11-16'},
-  fees:{
-    profit:{on:true,mode:'pct',pct:30,perKm:2},
-    wear:{on:false,perKm:1},
-    time:{on:false,perHour:40},
-    wait:{on:false,perHour:30},
-    tolls:{on:false},
-    minFee:{on:true,amount:150},
-    night:{on:false,pct:20},
-    holiday:{on:false,pct:25},
-    bulky:{on:false,pct:15},
-    terrain:{on:true,pct:15}
-  },
-  buffer:5, rangePct:10, roundTo:5,
+  fees:{profit:{on:true,mode:'pct',pct:30,perKm:2},terrain:{on:true,pct:15},wear:{on:false,perKm:1},time:{on:false,perHour:40},
+        wait:{on:false,perHour:30},minFee:{on:true,amount:150},tolls:{on:false},night:{on:false,pct:20},holiday:{on:false,pct:25},bulky:{on:false,pct:15}},
+  buffer:5,rangePct:10,roundTo:5,
   calib:{on:true,samples:[]},
-  keys:{ors:'',gh:''},
-  usage:{date:'',ors:0,gh:0,osrm:0,nom:0},
+  workerUrl:'',
+  doc:{name:'',phone:'',closing:'Gracias por su preferencia',validDays:3,showBreakdown:false},quoteNo:0,
+  usage:{date:'',ors:0,osrm:0,nom:0},
   places:[]
 };
 function merge(def,src){
-  if(Array.isArray(def)) return Array.isArray(src)?src:def;
-  if(def&&typeof def==='object'){const o={};for(const k in def)o[k]=merge(def[k],src?src[k]:undefined);
-    if(src&&typeof src==='object')for(const k in src)if(!(k in o))o[k]=src[k];return o}
+  if(Array.isArray(def))return Array.isArray(src)?src:def;
+  if(def&&typeof def==='object'){const o={};for(const k in def)o[k]=merge(def[k],src?src[k]:undefined);if(src&&typeof src==='object')for(const k in src)if(!(k in o))o[k]=src[k];return o}
   return src===undefined||src===null?def:src;
 }
-let S = merge(DEFAULTS, LS.get('fgt_settings',{}));
-let H = LS.get('fgt_history',[]);
-const saveS=()=>LS.set('fgt_settings',S);
-const saveH=()=>LS.set('fgt_history',H);
-
-/* 這一趟的狀態：預設放範例路線，第一次打開就看得出怎麼用 */
-let T = LS.get('fgt_trip',null) || {
-  points:[
-    {lat:14.6417,lng:-90.5133,text:'Zona 1, Ciudad de Guatemala',ex:true},
-    {lat:14.5586,lng:-90.7295,text:'Antigua Guatemala',ex:true}
-  ],
-  ret:true,terrain:false,night:false,holiday:false,bulky:false,waitH:0,tolls:0
-};
-T.routes=[];T.sel=0;T.retRoute=null;T.rawOut=null;T.rawRet=null;
-const saveT=()=>{const {routes,retRoute,...rest}=T;LS.set('fgt_trip',rest)};
+let S=merge(DEFAULTS,LS.get('fgt_settings',{}));
+S.vehicles.forEach(v=>{if(v.name==='Camión')v.name=''});   // v1 的預設車名改成跟著語言
+delete S.keys;                                              // v1 存在手機的金鑰不再使用
+let H=LS.get('fgt_history',[]);
+const saveS=()=>LS.set('fgt_settings',S),saveH=()=>LS.set('fgt_history',H);
+let T=LS.get('fgt_trip',null)||{points:[{lat:14.6417,lng:-90.5133,text:'Zona 1, Ciudad de Guatemala'},{lat:14.5586,lng:-90.7295,text:'Antigua Guatemala'}],ret:true,terrain:false,night:false,holiday:false,bulky:false,waitH:0,tolls:0};
+T.points=T.points.map(p=>({lat:p.lat??null,lng:p.lng??null,text:p.text||''}));
+Object.assign(T,{routes:[],sel:0,retRoute:null,cross:null,savedId:null,busy:false,err:''});
+const saveT=()=>{const {points,ret,terrain,night,holiday,bulky,waitH,tolls}=T;LS.set('fgt_trip',{points,ret,terrain,night,holiday,bulky,waitH,tolls})};
 let active=0;
 
-const t=(k,v)=>{let s=(I18N[S.lang]&&I18N[S.lang][k])||I18N.zh[k]||k;if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s};
+/* ============================== 小工具 ============================== */
+const t=(k,v)=>{let s=I18N[S.lang]&&I18N[S.lang][k];if(s==null)s=I18N.zh[k];if(s==null)s=k;if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s};
+const tl=(lang,k,v)=>{const o=S.lang;S.lang=lang;const r=t(k,v);S.lang=o;return r};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=s=>document.querySelector(s);
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
+const r1=n=>Math.round(n*10)/10;
 const fmtQ=n=>'Q'+(Math.round(n*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const fmtQ0=n=>'Q'+Math.round(n).toLocaleString('en-US');
-const r1=n=>Math.round(n*10)/10;
-const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
-function toast(msg){const el=$('#toast');el.textContent=msg;el.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove('show'),2600)}
-function getPath(o,p){return p.split('.').reduce((a,k)=>a&&a[k],o)}
-function setPath(o,p,v){const ks=p.split('.');let a=o;for(let i=0;i<ks.length-1;i++)a=a[ks[i]];a[ks[ks.length-1]]=v}
+const fmtN=n=>String(Math.round(n*100)/100);
+const fmtDur=sec=>{const m=Math.round(sec/60),h=Math.floor(m/60),mm=m%60;return h?`${h} ${t('h')} ${mm} ${t('min')}`:`${mm} ${t('min')}`};
+function toast(m){const el=$('#toast');el.textContent=m;el.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove('show'),2600)}
 const veh=()=>S.vehicles.find(v=>v.id===S.vehicleId)||S.vehicles[0];
-
-/* 圖示 */
+const vName=v=>v.name||t('defVeh');
+const isDesk=()=>matchMedia('(min-width:900px)').matches;
+const workerUrl=()=>(S.workerUrl||(window.FLETE_CONFIG&&window.FLETE_CONFIG.workerUrl)||'').trim().replace(/\/+$/,'');
+const short=s=>(s||'').split(',')[0].trim();
+function bump(k){if(S.usage.date!==todayStr())S.usage={date:todayStr(),ors:0,osrm:0,nom:0};S.usage[k]=(S.usage[k]||0)+1;saveS()}
+function cacheGet(k){return LS.get('fgt_cache2',{})[k]}
+function cacheSet(k,v){const c=LS.get('fgt_cache2',{});c[k]=v;const ks=Object.keys(c);if(ks.length>40)delete c[ks[0]];LS.set('fgt_cache2',c)}
+function fuelDays(){return Math.floor((Date.now()-new Date(S.prices.updated+'T00:00:00').getTime())/864e5)}
 const IC={
- search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>',
- gps:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 3L3 10.5l7.3 2.2L12.5 20z"/></svg>',
- star:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></svg>',
- x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg>'
+ search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>',
+ gps:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 3L3 10.5l7.3 2.2L12.5 20z"/></svg>',
+ star:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></svg>',
+ x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>'
 };
 
-/* ====================== 使用次數（保護免費額度） ====================== */
-function bump(k){if(S.usage.date!==todayStr())S.usage={date:todayStr(),ors:0,gh:0,osrm:0,nom:0};S.usage[k]=(S.usage[k]||0)+1;saveS()}
-
-/* 路線結果快取：同樣的點不重複呼叫 API */
-function cacheGet(k){const c=LS.get('fgt_cache',{});return c[k]}
-function cacheSet(k,v){const c=LS.get('fgt_cache',{});c[k]=v;const ks=Object.keys(c);if(ks.length>60)delete c[ks[0]];LS.set('fgt_cache',c)}
-
-/* ====================== 解析定位連結 / 座標 ====================== */
+/* ============================== 定位連結 ============================== */
 function parseCoords(text){
-  let s=text.trim();try{s=decodeURIComponent(s)}catch(e){}
-  let m=s.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
-  if(m) return ok(+m[1],+m[2]);
+  let s=String(text).trim();try{s=decodeURIComponent(s)}catch(e){}
+  const ok=(a,b)=>Math.abs(a)<=90&&Math.abs(b)<=180?{lat:a,lng:b}:null;
+  let m=s.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);if(m)return ok(+m[1],+m[2]);
   const pats=[/[?&](?:q|ll|query|destination|daddr|center|sll)=(?:loc:)?\s*(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/,/@(-?\d+\.\d+),(-?\d+\.\d+)/,/\/place\/(-?\d+\.\d+),\s*(-?\d+\.\d+)/,/^\s*\(?\s*(-?\d{1,2}\.\d+)\s*[, ]\s*(-?\d{1,3}\.\d+)\s*\)?\s*$/,/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/];
   for(const p of pats){m=s.match(p);if(m)return ok(+m[1],+m[2])}
   return null;
-  function ok(a,b){if(Math.abs(a)>90||Math.abs(b)>180)return null;return{lat:a,lng:b}}
 }
 const isShortLink=s=>/(maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs|waze\.com\/ul\/h)/i.test(s);
 
-/* ====================== 地理搜尋 ====================== */
+/* ============================== 地圖服務 ============================== */
 async function geocode(q){
-  const out=[];
-  const jobs=[];
-  jobs.push((async()=>{bump('nom');
-    const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=gt&accept-language=es&q='+encodeURIComponent(q));
-    if(!r.ok)return;const j=await r.json();
-    j.forEach(x=>out.push({lat:+x.lat,lng:+x.lon,name:x.display_name.split(',').slice(0,2).join(','),full:x.display_name}));
-  })().catch(()=>{}));
-  if(S.keys.ors){jobs.push((async()=>{bump('ors');
-    const r=await fetch('https://api.openrouteservice.org/geocode/search?size=5&boundary.country=GT&api_key='+encodeURIComponent(S.keys.ors)+'&text='+encodeURIComponent(q));
-    if(!r.ok)return;const j=await r.json();
-    (j.features||[]).forEach(f=>out.push({lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0],name:f.properties.name||f.properties.label,full:f.properties.label}));
-  })().catch(()=>{}))}
+  const out=[],jobs=[];
+  jobs.push((async()=>{bump('nom');const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=gt&accept-language=es&q='+encodeURIComponent(q));
+    if(!r.ok)return;(await r.json()).forEach(x=>out.push({lat:+x.lat,lng:+x.lon,name:x.display_name.split(',').slice(0,2).join(','),full:x.display_name}))})().catch(()=>{}));
+  const w=workerUrl();
+  if(w)jobs.push((async()=>{bump('ors');const r=await fetch(w+'/ors/geocode?text='+encodeURIComponent(q));if(!r.ok)return;const j=await r.json();
+    (j.features||[]).forEach(f=>out.push({lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0],name:f.properties.name||f.properties.label,full:f.properties.label}))})().catch(()=>{}));
   await Promise.all(jobs);
-  const seen=[];return out.filter(a=>{if(seen.some(b=>Math.abs(b.lat-a.lat)<0.0005&&Math.abs(b.lng-a.lng)<0.0005))return false;seen.push(a);return true}).slice(0,7);
+  const seen=[];return out.filter(a=>{if(seen.some(b=>Math.abs(b.lat-a.lat)<5e-4&&Math.abs(b.lng-a.lng)<5e-4))return false;seen.push(a);return true}).slice(0,7);
 }
-async function reverse(lat,lng){
-  try{bump('nom');const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&accept-language=es&lat=${lat}&lon=${lng}`);
-    if(!r.ok)return null;const j=await r.json();return j.display_name?j.display_name.split(',').slice(0,3).join(','):null}catch(e){return null}
-}
-
-/* ====================== 路線服務 ====================== */
+async function reverse(lat,lng){try{bump('nom');const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=17&accept-language=es&lat=${lat}&lon=${lng}`);if(!r.ok)return null;const j=await r.json();return j.display_name?j.display_name.split(',').slice(0,3).join(','):null}catch(e){return null}}
+function topRoads(pairs){const m={};pairs.forEach(([n,d])=>{n=(n||'').trim();if(!n||n==='-')return;m[n]=(m[n]||0)+d});return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]).join('、')}
 async function routeORS(pts,alts){
-  const v=veh();const body={coordinates:pts.map(p=>[p.lng,p.lat]),instructions:false,units:'m'};
-  const rs={};if(num(v.height)>0)rs.height=num(v.height);if(num(v.weight)>0)rs.weight=num(v.weight);
-  body.options={vehicle_type:'hgv'};if(Object.keys(rs).length)body.options.profile_params={restrictions:rs};
+  const v=veh();const body={coordinates:pts.map(p=>[p.lng,p.lat]),instructions:true,units:'m',options:{vehicle_type:'hgv'}};
+  const rs={};if(num(v.height)>0)rs.height=num(v.height);if(num(v.weight)>0)rs.weight=num(v.weight);if(Object.keys(rs).length)body.options.profile_params={restrictions:rs};
   if(alts&&pts.length===2)body.alternative_routes={target_count:3,weight_factor:1.6,share_factor:0.6};
   bump('ors');
-  const r=await fetch('https://api.openrouteservice.org/v2/directions/driving-hgv/geojson',{method:'POST',headers:{'Authorization':S.keys.ors,'Content-Type':'application/json','Accept':'application/geo+json'},body:JSON.stringify(body)});
-  if(!r.ok){if(body.alternative_routes)return routeORS(pts,false);let m='';try{const j=await r.json();m=(j.error&&(j.error.message||j.error))||''}catch(e){}throw new Error('OpenRouteService '+r.status+' '+m)}
+  const r=await fetch(workerUrl()+'/ors/directions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  if(!r.ok){if(body.alternative_routes)return routeORS(pts,false);let m='';try{const j=await r.json();m=(j.error&&(j.error.message||j.error))||''}catch(e){}throw new Error('OpenRouteService '+r.status+(m?' '+m:''))}
   const j=await r.json();
-  return j.features.map(f=>({km:f.properties.summary.distance/1000,sec:f.properties.summary.duration,coords:f.geometry.coordinates.map(c=>[c[1],c[0]]),provider:'OpenRouteService',truck:true}));
-}
-async function routeGH(pts,alts){
-  let u='https://graphhopper.com/api/1/route?profile=car&points_encoded=false&instructions=false&calc_points=true&key='+encodeURIComponent(S.keys.gh);
-  pts.forEach(p=>u+='&point='+p.lat+','+p.lng);
-  if(alts&&pts.length===2)u+='&algorithm=alternative_route&alternative_route.max_paths=3';
-  bump('gh');const r=await fetch(u);if(!r.ok)throw new Error('GraphHopper '+r.status);
-  const j=await r.json();
-  return j.paths.map(p=>({km:p.distance/1000,sec:p.time/1000,coords:p.points.coordinates.map(c=>[c[1],c[0]]),provider:'GraphHopper',truck:false}));
+  return j.features.map(f=>({km:f.properties.summary.distance/1000,sec:f.properties.summary.duration,coords:f.geometry.coordinates.map(c=>[c[1],c[0]]),provider:'OpenRouteService',truck:true,
+    via:topRoads((f.properties.segments||[]).flatMap(s=>(s.steps||[]).map(st=>[st.name,st.distance])))}));
 }
 async function routeOSRM(pts,alts){
   const u='https://router.project-osrm.org/route/v1/driving/'+pts.map(p=>p.lng+','+p.lat).join(';')+'?overview=full&geometries=geojson&alternatives='+(alts&&pts.length===2?'3':'false');
-  bump('osrm');const r=await fetch(u);if(!r.ok)throw new Error('OSRM '+r.status);
-  const j=await r.json();if(j.code!=='Ok')throw new Error('OSRM '+j.code);
-  return j.routes.map(x=>({km:x.distance/1000,sec:x.duration,coords:x.geometry.coordinates.map(c=>[c[1],c[0]]),provider:'OSRM',truck:false}));
-}
-const PROV={ors:routeORS,gh:routeGH,osrm:routeOSRM};
-function providers(){
-  if(S.keys.ors) return {main:'ors',check:S.keys.gh?'gh':'osrm'};
-  if(S.keys.gh) return {main:'gh',check:'osrm'};
-  return {main:'osrm',check:null};
+  bump('osrm');const r=await fetch(u);if(!r.ok)throw new Error('OSRM '+r.status);const j=await r.json();if(j.code!=='Ok')throw new Error('OSRM '+j.code);
+  return j.routes.map(x=>({km:x.distance/1000,sec:x.duration,coords:x.geometry.coordinates.map(c=>[c[1],c[0]]),provider:'OSRM',truck:false,
+    via:topRoads((x.legs||[]).flatMap(l=>(l.summary||'').split(',').map(s=>[s,1])))}));
 }
 async function route(p,pts,alts){
   const v=veh();const k=[p,alts?1:0,p==='ors'?v.height+'/'+v.weight:'',...pts.map(x=>x.lat.toFixed(5)+','+x.lng.toFixed(5))].join('|');
-  const c=cacheGet(k);if(c)return c;
-  const res=await PROV[p](pts,alts);cacheSet(k,res);return res;
+  const c=cacheGet(k);if(c)return c;const res=await(p==='ors'?routeORS:routeOSRM)(pts,alts);cacheSet(k,res);return res;
 }
 function haversine(a,b){const R=6371,d=Math.PI/180;const x=Math.sin((b.lat-a.lat)*d/2)**2+Math.cos(a.lat*d)*Math.cos(b.lat*d)*Math.sin((b.lng-a.lng)*d/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
 
-/* ====================== 地圖 ====================== */
-let map,markers=[],routeLayer,hasMap=false;
+/* ============================== 地圖 ============================== */
+let map=null,markers=[],routeLayer=null,labelLayer=null;
 function initMap(){
-  if(typeof L==='undefined'){$('#map').innerHTML='<div class="empty">'+esc(t('offlineManual'))+'</div>';return}
-  map=L.map('map',{zoomControl:false,attributionControl:true}).setView([14.6,-90.55],10);
+  if(typeof L==='undefined'){$('#map').innerHTML='<div class="empty">'+esc(t('routeErr',{e:'Leaflet'}))+'</div>';return}
+  map=L.map('map',{zoomControl:false}).setView([14.6,-90.55],10);
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
-  routeLayer=L.layerGroup().addTo(map);hasMap=true;
+  routeLayer=L.layerGroup().addTo(map);labelLayer=L.layerGroup().addTo(map);
   map.on('click',e=>{setPoint(active,e.latlng.lat,e.latlng.lng,null,true)});
 }
-function pinColor(i){return i===0?'var(--green)':i===T.points.length-1?'var(--red)':'var(--accent)'}
-function pinLabel(i){return String.fromCharCode(65+i)}
-function drawMarkers(fit){
-  if(!hasMap)return;markers.forEach(m=>m.remove());markers=[];
-  T.points.forEach((p,i)=>{if(p.lat==null)return;
-    const icon=L.divIcon({className:'',html:`<div class="mk" style="background:${pinColor(i)}"><span>${pinLabel(i)}</span></div>`,iconSize:[28,28],iconAnchor:[14,28]});
-    const m=L.marker([p.lat,p.lng],{icon,draggable:true}).addTo(map);
-    m.on('dragend',()=>{const ll=m.getLatLng();setPoint(i,ll.lat,ll.lng,null,true)});
-    markers.push(m)});
-  if(fit){const ll=T.points.filter(p=>p.lat!=null).map(p=>[p.lat,p.lng]);if(ll.length>1)map.fitBounds(ll,{padding:[30,30]});else if(ll.length)map.setView(ll[0],14)}
+function fitPad(){
+  if(isDesk())return{paddingTopLeft:[40,40],paddingBottomRight:[40,40]};
+  const top=$('#ptcard').getBoundingClientRect().bottom+16;const sh=$('#sheet').offsetHeight+16;
+  return{paddingTopLeft:[30,top],paddingBottomRight:[30,Math.min(sh,innerHeight*0.6)]};
 }
-function drawRoutes(){
-  if(!hasMap)return;routeLayer.clearLayers();
-  const cs=getComputedStyle(document.documentElement);const acc=cs.getPropertyValue('--accent').trim()||'#007AFF';
-  T.routes.forEach((r,i)=>{if(i!==T.sel)L.polyline(r.coords,{color:'#8E8E93',weight:5,opacity:.55}).on('click',()=>selectRoute(i)).addTo(routeLayer)});
-  if(T.retRoute&&T.ret)L.polyline(T.retRoute.coords,{color:'#34C759',weight:3,opacity:.8,dashArray:'6 8'}).addTo(routeLayer);
-  const s=T.routes[T.sel];if(s){const pl=L.polyline(s.coords,{color:acc,weight:6,opacity:.95}).addTo(routeLayer);map.fitBounds(pl.getBounds(),{padding:[30,30]})}
+const pinCls=i=>i===0?'start':i===T.points.length-1?'end':'';
+const pinColor=i=>i===0?'#34C759':i===T.points.length-1?'#FF3B30':'#007AFF';
+const pinLabel=i=>String.fromCharCode(65+i);
+function drawMarkers(fit){
+  if(!map)return;markers.forEach(m=>m.remove());markers=[];
+  T.points.forEach((p,i)=>{if(p.lat==null)return;
+    const m=L.marker([p.lat,p.lng],{draggable:true,icon:L.divIcon({className:'',html:`<div class="mk" style="background:${pinColor(i)}"><span>${pinLabel(i)}</span></div>`,iconSize:[28,28],iconAnchor:[14,28]})}).addTo(map);
+    m.on('dragend',()=>{const ll=m.getLatLng();setPoint(i,ll.lat,ll.lng,null,true)});markers.push(m)});
+  if(fit){const ll=T.points.filter(p=>p.lat!=null).map(p=>[p.lat,p.lng]);if(ll.length>1)map.fitBounds(ll,fitPad());else if(ll.length)map.setView(ll[0],14)}
+}
+/* 找路線上離其他路線最遠的點放標籤，像 Google Maps 一樣不會疊在一起 */
+function labelPoint(r,others){
+  const c=r.coords;if(!others.length||c.length<3)return c[Math.floor(c.length/2)];
+  const step=Math.max(1,Math.floor(c.length/60));let best=c[Math.floor(c.length/2)],bd=-1;
+  for(let i=Math.floor(c.length*.15);i<c.length*.85;i+=step){let md=Infinity;
+    for(const o of others){const os=Math.max(1,Math.floor(o.coords.length/120));for(let j=0;j<o.coords.length;j+=os){const dx=c[i][0]-o.coords[j][0],dy=c[i][1]-o.coords[j][1];const d=dx*dx+dy*dy;if(d<md)md=d}}
+    if(md>bd){bd=md;best=c[i]}}
+  return best;
+}
+function drawRoutes(fit){
+  if(!map)return;routeLayer.clearLayers();labelLayer.clearLayers();
+  const css=getComputedStyle(document.documentElement);const col=(k,d)=>css.getPropertyValue(k).trim()||d;
+  if(T.retRoute&&T.ret&&T.routes.length)L.polyline(T.retRoute.coords,{color:col('--green','#34C759'),weight:3,opacity:.85,dashArray:'6 8',interactive:false}).addTo(routeLayer);
+  T.routes.forEach((r,i)=>{if(i===T.sel)return;
+    L.polyline(r.coords,{color:col('--alt-case','#fff'),weight:10,opacity:1}).on('click',()=>selectRoute(i)).addTo(routeLayer);
+    L.polyline(r.coords,{color:col('--alt','#9AA9BC'),weight:6,opacity:1}).on('click',()=>selectRoute(i)).addTo(routeLayer)});
+  const s=T.routes[T.sel];
+  if(s){L.polyline(s.coords,{color:col('--route-case','#0B57D0'),weight:11,opacity:1,interactive:false}).addTo(routeLayer);L.polyline(s.coords,{color:col('--route','#4C8DF6'),weight:7,opacity:1,interactive:false}).addTo(routeLayer)}
+  T.routes.forEach((r,i)=>{
+    const p=T.routes.length>1?labelPoint(r,T.routes.filter((_,j)=>j!==i)):r.coords[Math.floor(r.coords.length/2)];
+    const icon=L.divIcon({className:'',iconSize:null,html:`<div class="rlab${i===T.sel?' on':''}">${esc(fmtDur(r.sec))}<small>${r1(r.km)} ${esc(t('km'))}${i===0&&T.routes.length>1?' · '+esc(t('best')):''}</small></div>`});
+    L.marker(p,{icon,zIndexOffset:i===T.sel?1000:500}).on('click',()=>selectRoute(i)).addTo(labelLayer)});
+  if(fit&&s){const b=L.featureGroup(T.routes.map(r=>L.polyline(r.coords))).getBounds();map.fitBounds(b,fitPad())}
 }
 
-/* ====================== 地點欄位 ====================== */
-function ptLabel(i){return i===0?t('start'):i===T.points.length-1?t('end'):t('stop')+' '+i}
+/* ============================== 地點欄位 ============================== */
 function renderPoints(){
   const box=$('#points');box.innerHTML='';
   T.points.forEach((p,i)=>{
-    const row=document.createElement('div');row.className='row pt'+(i===active?' active':'');
-    const cls=i===0?'start':i===T.points.length-1?'end':'';
-    row.innerHTML=`<span class="pin ${cls}">${pinLabel(i)}</span>
-      <input type="search" id="pt-${i}" enterkeyhint="search" autocomplete="off" aria-label="${esc(ptLabel(i))}" placeholder="${esc(ptLabel(i)+' · '+t('phPoint'))}" value="${esc(p.text||'')}">
-      ${i===0?`<button class="ib" data-act="gps" title="${esc(t('gps'))}" aria-label="${esc(t('gps'))}">${IC.gps}</button>`:''}
-      <button class="ib" data-act="go" title="${esc(t('search'))}" aria-label="${esc(t('search'))}">${IC.search}</button>
-      ${p.lat!=null?`<button class="ib" data-act="star" title="${esc(t('savePlace'))}" aria-label="${esc(t('savePlace'))}">${IC.star}</button>`:''}
-      ${i>0&&i<T.points.length-1?`<button class="ib red" data-act="del" title="${esc(t('del'))}" aria-label="${esc(t('del'))}">${IC.x}</button>`:''}`;
-    const res=document.createElement('div');res.className='results';res.id='res-'+i;
-    box.appendChild(row);box.appendChild(res);
+    const ph=i===0?t('phStart'):i===T.points.length-1?t('phEnd'):t('phStop');
+    const row=document.createElement('div');row.className='pt'+(i===active?' active':'');
+    row.innerHTML=`<span class="pin ${pinCls(i)}">${pinLabel(i)}</span>
+      <input type="search" id="pt-${i}" enterkeyhint="search" autocomplete="off" aria-label="${esc(ph)}" placeholder="${esc(ph)}" value="${esc(p.text)}">
+      ${i===0?`<button class="ib" data-a="gps" aria-label="${esc(t('gps'))}" title="${esc(t('gps'))}">${IC.gps}</button>`:''}
+      ${p.lat!=null?`<button class="ib" data-a="star" aria-label="${esc(t('savePlace'))}" title="${esc(t('savePlace'))}">${IC.star}</button>`:`<button class="ib" data-a="go" aria-label="${esc(t('search'))}">${IC.search}</button>`}
+      ${i>0&&i<T.points.length-1?`<button class="ib red" data-a="del" aria-label="${esc(t('del'))}">${IC.x}</button>`:''}`;
+    box.appendChild(row);
     const inp=row.querySelector('input');
-    inp.addEventListener('focus',()=>{active=i;document.querySelectorAll('.pt').forEach((r,j)=>r.classList.toggle('active',j===i))});
+    inp.addEventListener('focus',()=>{active=i;box.querySelectorAll('.pt').forEach((r,j)=>r.classList.toggle('active',j===i));showPlaces(i)});
     inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();lookup(i)}});
-    inp.addEventListener('paste',()=>setTimeout(()=>{if(parseCoords(inp.value)||isShortLink(inp.value))lookup(i)},50));
-    row.querySelectorAll('[data-act]').forEach(b=>b.addEventListener('click',()=>{active=i;const a=b.dataset.act;
-      if(a==='go')lookup(i);else if(a==='gps')useGPS();else if(a==='del'){T.points.splice(i,1);active=0;changed(true)}else if(a==='star')savePlace(i)}));
+    inp.addEventListener('input',()=>{if(!inp.value.trim())showPlaces(i);else closeResults()});
+    inp.addEventListener('paste',()=>setTimeout(()=>{if(parseCoords(inp.value)||isShortLink(inp.value))lookup(i)},40));
+    row.querySelectorAll('[data-a]').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();active=i;const a=b.dataset.a;
+      if(a==='go')lookup(i);else if(a==='gps')useGPS();else if(a==='star')savePlace(i);else if(a==='del'){T.points.splice(i,1);active=0;changed(true)}}));
   });
-  renderChips();
 }
-function renderChips(){
-  const c=$('#placeChips');c.innerHTML='';
-  S.places.forEach(pl=>{const b=document.createElement('button');b.className='chip';b.textContent='★ '+pl.name;
-    b.onclick=()=>setPoint(active,pl.lat,pl.lng,pl.name,false);c.appendChild(b)});
-  c.classList.toggle('hidden',!S.places.length);
+let resBox=null;
+function closeResults(){if(resBox){resBox.remove();resBox=null}}
+function openResults(i,html){closeResults();const row=$('#points').children[i];if(!row)return null;resBox=document.createElement('div');resBox.className='results';resBox.innerHTML=html;row.appendChild(resBox);return resBox}
+function showPlaces(i){
+  const inp=$('#pt-'+i);if(!S.places.length||(inp&&inp.value.trim()))return;
+  const b=openResults(i,S.places.map((p,k)=>`<button class="res-item" data-k="${k}">★ ${esc(p.name)}</button>`).join(''));if(!b)return;
+  b.querySelectorAll('.res-item').forEach(el=>{el.addEventListener('mousedown',e=>e.preventDefault());el.onclick=()=>{const p=S.places[+el.dataset.k];setPoint(i,p.lat,p.lng,p.name,false)}});
 }
-function showResults(i,html){const r=$('#res-'+i);if(!r)return;r.innerHTML=html;r.classList.toggle('show',!!html)}
 async function lookup(i){
-  const inp=$('#pt-'+i);const q=inp.value.trim();if(!q)return;
+  const q=($('#pt-'+i).value||'').trim();if(!q)return;
   const c=parseCoords(q);if(c){setPoint(i,c.lat,c.lng,null,true);return}
-  if(isShortLink(q)){showResults(i,`<div class="res-note">${esc(t('shortLink'))}</div>`);return}
-  showResults(i,`<div class="res-note">${esc(t('calcing'))}</div>`);
+  if(isShortLink(q)){openResults(i,`<div class="res-note">${esc(t('shortLink'))}</div>`);return}
+  openResults(i,`<div class="res-note">${esc(t('searching'))}</div>`);
   const list=await geocode(q);
-  if(!list.length){showResults(i,`<div class="res-note">${esc(t('noResult'))}</div>`);return}
-  showResults(i,list.map((x,k)=>`<div class="res-item" data-k="${k}">${esc(x.name)}<small>${esc(x.full)}</small></div>`).join(''));
-  $('#res-'+i).querySelectorAll('.res-item').forEach(el=>el.onclick=()=>{const x=list[+el.dataset.k];setPoint(i,x.lat,x.lng,x.name,false)});
+  if(!list.length){openResults(i,`<div class="res-note">${esc(t('noResult'))}</div>`);return}
+  const b=openResults(i,list.map((x,k)=>`<button class="res-item" data-k="${k}">${esc(x.name)}<small>${esc(x.full)}</small></button>`).join('')+`<div class="res-note">${esc(t('noResult'))}</div>`);
+  if(b)b.querySelectorAll('.res-item').forEach(el=>el.onclick=()=>{const x=list[+el.dataset.k];setPoint(i,x.lat,x.lng,x.name,false)});
 }
 async function setPoint(i,lat,lng,name,rev){
-  if(!T.points[i])return;
+  if(!T.points[i])return;closeResults();
   T.points[i]={lat,lng,text:name||(lat.toFixed(5)+', '+lng.toFixed(5))};
-  showResults(i,'');changed(false);
+  const nx=T.points.findIndex(p=>p.lat==null);active=nx>=0?nx:i;
+  changed(true);
   if(rev){const n=await reverse(lat,lng);if(n&&T.points[i]&&T.points[i].lat===lat){T.points[i].text=n;saveT();const el=$('#pt-'+i);if(el)el.value=n}}
-  // 自動跳到下一個還沒設定的欄位
-  const nx=T.points.findIndex(p=>p.lat==null);if(nx>=0){active=nx;renderPoints()}
 }
-function useGPS(){
-  if(!navigator.geolocation){toast(t('noGps'));return}
-  navigator.geolocation.getCurrentPosition(p=>setPoint(0,p.coords.latitude,p.coords.longitude,null,true),()=>toast(t('noGps')),{enableHighAccuracy:true,timeout:15000});
-}
-function savePlace(i){
-  const p=T.points[i];if(!p||p.lat==null)return;
-  const name=(p.text||'').split(',')[0].slice(0,30)||t('placeName');
-  if(!S.places.some(x=>Math.abs(x.lat-p.lat)<1e-5&&Math.abs(x.lng-p.lng)<1e-5)){S.places.push({id:uid(),name,lat:p.lat,lng:p.lng});saveS();renderSettings()}
-  renderChips();toast(t('placeSaved')+'：'+name);
-}
-/* 點變了：清掉舊路線，需要重新計算 */
+function useGPS(){if(!navigator.geolocation){toast(t('noGps'));return}
+  navigator.geolocation.getCurrentPosition(p=>setPoint(0,p.coords.latitude,p.coords.longitude,null,true),()=>toast(t('noGps')),{enableHighAccuracy:true,timeout:15000})}
+function savePlace(i){const p=T.points[i];if(!p||p.lat==null)return;const name=short(p.text).slice(0,30)||pinLabel(i);
+  if(!S.places.some(x=>Math.abs(x.lat-p.lat)<1e-5&&Math.abs(x.lng-p.lng)<1e-5)){S.places.push({id:uid(),name,lat:p.lat,lng:p.lng});saveS()}toast(t('placeSaved',{n:name}))}
+let calcTimer=null;
 function changed(fit){
-  T.routes=[];T.retRoute=null;T.rawOut=null;T.rawRet=null;
-  T.points.forEach(p=>delete p.ex);
+  Object.assign(T,{routes:[],retRoute:null,cross:null,sel:0,savedId:null,err:''});
   $('#kmOut').value='';$('#kmRet').value='';
-  saveT();renderPoints();drawMarkers(fit!==false);drawRoutes();
-  $('#routeBox').classList.add('hidden');
-  recompute();
+  saveT();renderPoints();drawMarkers(fit!==false);drawRoutes(false);renderRouteArea();recompute();
+  clearTimeout(calcTimer);if(T.points.length>=2&&T.points.every(p=>p.lat!=null))calcTimer=setTimeout(calc,350);
 }
 
-/* ====================== 這一趟的選項 ====================== */
-function renderTripOpts(){
-  const g=$('#tripOpts');const F=S.fees;
-  const sel=S.vehicles.map(v=>`<option value="${esc(v.id)}"${v.id===S.vehicleId?' selected':''}>${esc(v.name)}</option>`).join('');
-  let h=`<div class="row"><span class="lbl">${esc(t('vehicle'))}</span><select id="tVeh">${sel}</select></div>`;
-  h+=sw('ret',t('retTrip'));
-  if(F.terrain.on)h+=sw('terrain',t('terrain')+` <span class="sub">+${F.terrain.pct}%</span>`);
-  if(F.night.on)h+=sw('night',t('night')+` <span class="sub">+${F.night.pct}%</span>`);
-  if(F.holiday.on)h+=sw('holiday',t('holiday')+` <span class="sub">+${F.holiday.pct}%</span>`);
-  if(F.bulky.on)h+=sw('bulky',t('bulky')+` <span class="sub">+${F.bulky.pct}%</span>`);
-  if(F.wait.on)h+=`<div class="row"><span class="lbl">${esc(t('waitH'))}</span><input class="num" type="number" inputmode="decimal" step="0.5" min="0" id="tWait" value="${T.waitH||''}" placeholder="0"><span class="unit">${esc(t('hours'))}</span></div>`;
-  if(F.tolls.on)h+=`<div class="row"><span class="lbl">${esc(t('tolls'))}</span><span class="unit">Q</span><input class="num" type="number" inputmode="decimal" step="1" min="0" id="tTolls" value="${T.tolls||''}" placeholder="0"></div>`;
-  g.innerHTML=h;
-  function sw(k,l){return `<label class="row"><span class="lbl">${l}</span><input type="checkbox" class="sw" id="t_${k}" data-k="${k}"${T[k]?' checked':''}></label>`}
-  g.querySelectorAll('.sw').forEach(c=>c.onchange=()=>{T[c.dataset.k]=c.checked;saveT();if(c.dataset.k==='ret'){$('#kmRetRow').classList.toggle('hidden',!T.ret);drawRoutes()}recompute()});
-  $('#tVeh').onchange=e=>{S.vehicleId=e.target.value;saveS();recompute()};
-  const w=$('#tWait');if(w)w.oninput=()=>{T.waitH=num(w.value);saveT();recompute()};
-  const tl=$('#tTolls');if(tl)tl.oninput=()=>{T.tolls=num(tl.value);saveT();recompute()};
+/* ============================== 計算路線 ============================== */
+async function calc(){
+  const pts=T.points;if(pts.length<2||pts.some(p=>p.lat==null))return;
+  T.busy=true;T.err='';renderRouteArea();
+  try{
+    let routes;
+    if(workerUrl()){try{routes=await route('ors',pts,true)}catch(e){routes=await route('osrm',pts,true);toast(e.message)}}
+    else routes=await route('osrm',pts,true);
+    T.routes=routes;T.sel=0;
+    const main=routes[0].provider==='OpenRouteService'?'ors':'osrm';
+    try{T.retRoute=(await route(main,[pts[pts.length-1],pts[0]],false))[0]}catch(e){T.retRoute=null}
+    if(main==='ors'){try{const c=await route('osrm',pts,false);T.cross={ok:true,km:c[0].km}}catch(e){T.cross={ok:false}}}else T.cross=null;
+    $('#kmOut').value=r1(routes[0].km);$('#kmRet').value=T.retRoute?r1(T.retRoute.km):r1(routes[0].km);
+  }catch(e){T.err=e.message;T.routes=[]}
+  T.busy=false;renderRouteArea();drawRoutes(true);recompute();
+}
+function selectRoute(i){if(!T.routes[i])return;T.sel=i;T.savedId=null;$('#kmOut').value=r1(T.routes[i].km);renderRouteArea();drawRoutes(false);recompute()}
+function crossInfo(){
+  const r=T.routes[T.sel];if(!r)return null;let straight=0;for(let i=1;i<T.points.length;i++)straight+=haversine(T.points[i-1],T.points[i]);
+  const ratio=straight>0?r.km/straight:1;
+  if(ratio>2.5&&straight>2)return{cls:'warn',txt:t('crossOdd',{r:ratio.toFixed(1)})};
+  if(T.cross&&T.cross.ok){const d=Math.abs(r.km-T.cross.km)/Math.max(r.km,T.cross.km)*100;return d>10?{cls:'warn',txt:t('crossWarn',{d:Math.round(d)})}:{cls:'ok',txt:t('crossOk',{d:d.toFixed(1)})}}
+  if(T.cross&&!T.cross.ok)return{cls:'warn',txt:t('crossFail')};
+  return{cls:'warn',txt:t('crossOnly')};
+}
+function routeDiff(r,base){
+  if(r===base)return null;
+  const P=currentParams(),v=veh(),price=num(S.prices[v.fuel]),f=P.cf*(1+P.buf/100);
+  const dk=r.km-base.km,dq=Math.abs(dk)*f/Math.max(num(v.kmplL),0.1)*price,dm=Math.round((r.sec-base.sec)/60);
+  const parts=[(dk>=0?t('more'):t('less'))+' '+r1(Math.abs(dk))+' '+t('km')];
+  if(dq>=1)parts.push(dk>=0?t('fuelMore',{q:Math.round(dq)}):t('fuelLess',{q:Math.round(dq)}));
+  if(dm)parts.push((dm>0?t('slower'):t('faster'))+' '+Math.abs(dm)+' '+t('min'));
+  return{txt:parts.join('・'),good:dk<0};
+}
+function renderRouteArea(){
+  const a=$('#routeArea');
+  if(T.busy){a.innerHTML=`<div class="hrow"><h2>${esc(t('hRoutes'))}</h2></div><div class="notice" style="margin-top:8px"><span class="spin"></span> ${esc(t('calcing'))}</div>`;return}
+  if(T.err){a.innerHTML=`<div class="hrow"><h2>${esc(t('hRoutes'))}</h2></div><div class="notice warn" style="margin-top:8px">${esc(t('routeErr',{e:T.err}))}</div><button class="btn soft" id="recalc" style="margin-top:8px">${esc(t('recalc'))}</button>`;$('#recalc').onclick=calc;return}
+  if(!T.routes.length){a.innerHTML=`<div class="notice">${esc(t('needPts'))}</div>`;return}
+  const ci=crossInfo(),base=T.routes[0];
+  a.innerHTML=`<div class="hrow"><h2>${esc(t('hRoutes'))}</h2>${ci?`<span class="${ci.cls}">${esc(ci.txt)}</span>`:''}</div>
+   <div class="group" style="margin-top:8px">${T.routes.map((r,i)=>{const d=routeDiff(r,base);
+     return `<button class="row route${i===T.sel?' on':''}" data-i="${i}" aria-pressed="${i===T.sel}"><span class="radio"></span><span class="lbl"><b style="font-weight:600">${esc(i===0?t('best'):t('routeN',{n:i+1}))}</b><span class="tag ${r.truck?'ok':''}">${esc(r.truck?t('truck'):t('car'))}</span>
+     <span class="sub">${r.via?esc(t('via',{v:r.via}))+' · ':''}${esc(fmtDur(r.sec))}</span>${d?`<span class="diff ${d.good?'good':''}">${esc(d.txt)}</span>`:''}</span><span class="val" style="color:var(--fg);font-weight:600">${r1(r.km)} ${esc(t('km'))}</span></button>`}).join('')}</div>`;
+  a.querySelectorAll('.route').forEach(b=>b.onclick=()=>selectRoute(+b.dataset.i));
+}
+
+/* ============================== 這一趟 ============================== */
+function renderTrip(){
+  const F=S.fees;
+  $('#vchips').innerHTML=S.vehicles.map(v=>`<button class="vchip${v.id===S.vehicleId?' on':''}" data-id="${esc(v.id)}" aria-pressed="${v.id===S.vehicleId}"><b>${esc(vName(v))}</b><small>${esc(t('vehSub',{f:t(v.fuel),k:fmtN(num(v.kmplL))}))}</small></button>`).join('')+
+    `<button class="vchip add" id="vAdd">${esc(t('addVeh'))}</button>`;
+  $('#vchips').querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{S.vehicleId=b.dataset.id;saveS();T.savedId=null;renderTrip();renderRouteArea();recompute()});
+  $('#vAdd').onclick=()=>{go('settings');openSettings('vehicles')};
+  const chips=[['ret',t('kmRet')]];
+  if(F.terrain.on)chips.push(['terrain',t('fTerrain'),'+'+F.terrain.pct+'%']);
+  if(F.night.on)chips.push(['night',t('fNight'),'+'+F.night.pct+'%']);
+  if(F.holiday.on)chips.push(['holiday',t('fHoliday'),'+'+F.holiday.pct+'%']);
+  if(F.bulky.on)chips.push(['bulky',t('fBulky'),'+'+F.bulky.pct+'%']);
+  $('#tripChips').innerHTML=chips.map(([k,l,x])=>`<button class="chip${T[k]?' on':''}" data-k="${k}" aria-pressed="${!!T[k]}">${T[k]?'✓ ':''}${esc(l)}${x?`<small>${esc(x)}</small>`:''}</button>`).join('');
+  $('#tripChips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const k=b.dataset.k;T[k]=!T[k];T.savedId=null;saveT();renderTrip();if(k==='ret')drawRoutes(false);recompute()});
+  let h='';
+  if(F.wait.on)h+=`<label class="row"><span class="lbl">${esc(t('waitH'))}</span><input class="num" type="number" inputmode="decimal" step="0.5" min="0" id="tWait" value="${T.waitH||''}" placeholder="0"><span class="unit">${esc(t('h'))}</span></label>`;
+  if(F.tolls.on)h+=`<label class="row"><span class="lbl">${esc(t('tollsQ'))}</span><span class="unit">Q</span><input class="num" type="number" inputmode="decimal" step="1" min="0" id="tTolls" value="${T.tolls||''}" placeholder="0"></label>`;
+  $('#tripInputs').innerHTML=h;$('#tripInputs').classList.toggle('hidden',!h);
+  const w=$('#tWait');if(w)w.oninput=()=>{T.waitH=num(w.value);T.savedId=null;saveT();recompute()};
+  const tt=$('#tTolls');if(tt)tt.oninput=()=>{T.tolls=num(tt.value);T.savedId=null;saveT();recompute()};
   $('#kmRetRow').classList.toggle('hidden',!T.ret);
 }
 
-/* ====================== 計算路線 ====================== */
-async function calc(){
-  const pts=T.points.filter(p=>p.lat!=null);
-  if(pts.length<2||T.points.some(p=>p.lat==null)){toast(t('needPts'));return}
-  const btn=$('#calcBtn');btn.disabled=true;btn.innerHTML='<span class="spin"></span>'+esc(t('calcing'));
-  const pv=providers();
-  try{
-    let routes;
-    try{routes=await route(pv.main,pts,true)}
-    catch(e){ if(pv.main!=='osrm'){routes=await route('osrm',pts,true);toast(e.message)} else throw e }
-    T.routes=routes;T.sel=0;
-    const usedMain=routes[0].provider;
-    // 回程：從最後一點直接回起點
-    T.retRoute=null;
-    try{const rr=await route(usedMain==='OpenRouteService'?'ors':usedMain==='GraphHopper'?'gh':'osrm',[pts[pts.length-1],pts[0]],false);T.retRoute=rr[0]}catch(e){}
-    // 比對第二個服務
-    let cross=null;
-    const checkP=usedMain==='OpenRouteService'?pv.check:usedMain==='GraphHopper'?'osrm':(S.keys.gh?'gh':null);
-    if(checkP){try{const c=await route(checkP,pts,false);cross={ok:true,km:c[0].km,provider:c[0].provider}}catch(e){cross={ok:false}}}
-    T.cross=cross;
-    T.rawOut=r1(routes[0].km);T.rawRet=T.retRoute?r1(T.retRoute.km):T.rawOut;
-    $('#kmOut').value=T.rawOut;$('#kmRet').value=T.rawRet;
-    renderRoutes();drawRoutes();recompute();
-    setTimeout(()=>$('#routeBox').scrollIntoView({behavior:'smooth',block:'start'}),100);
-  }catch(e){
-    toast(t('routeErr')+e.message);
-    $('#crossBox').innerHTML='';$('#routeBox').classList.add('hidden');
-    $('#distNote').textContent=t('offlineManual');
-  }finally{btn.disabled=false;btn.textContent=t('calc')}
+/* ============================== 運費計算 ============================== */
+function calibFactor(){const s=S.calib.samples.slice(-10);if(!S.calib.on||!s.length)return 1;return Math.min(1.5,Math.max(0.8,s.reduce((a,x)=>a+x.actual/x.est,0)/s.length))}
+function currentParams(){
+  return{rawOut:num($('#kmOut').value),rawRet:T.ret?num($('#kmRet').value):0,ret:T.ret,buf:num($('#bufferIn').value),cf:calibFactor(),
+    secOut:T.routes[T.sel]?T.routes[T.sel].sec:0,secRet:T.ret&&T.retRoute?T.retRoute.sec:0,
+    flags:{terrain:T.terrain,night:T.night,holiday:T.holiday,bulky:T.bulky},waitH:T.waitH,tolls:T.tolls,fees:S.fees,vehicle:veh(),lang:S.lang};
 }
-function renderRoutes(){
-  const box=$('#routes');box.innerHTML='';
-  T.routes.forEach((r,i)=>{
-    const el=document.createElement('div');el.className='row route'+(i===T.sel?' on':'');
-    const mins=Math.round(r.sec/60);const hh=Math.floor(mins/60),mm=mins%60;
-    el.innerHTML=`<span class="radio"></span><span class="lbl">${esc(i===0?t('fastest'):t('alt')+' '+i)}<span class="tag ${r.truck?'ok':''}">${esc(r.truck?t('truck'):t('car'))}</span><span class="sub">${esc(r.provider)} · ${hh?hh+' h ':''}${mm} min</span></span><span class="val">${r1(r.km)} km</span>`;
-    el.onclick=()=>selectRoute(i);box.appendChild(el)});
-  $('#routeBox').classList.remove('hidden');renderCross();
-}
-function renderCross(){
-  const b=$('#crossBox');const r=T.routes[T.sel];if(!r){b.innerHTML='';return}
-  const pts=T.points;let straight=0;for(let i=1;i<pts.length;i++)straight+=haversine(pts[i-1],pts[i]);
-  const ratio=straight>0?r.km/straight:1;
-  let cls='ok',msg='';
-  if(T.cross&&T.cross.ok){const d=Math.abs(r.km-T.cross.km)/Math.max(r.km,T.cross.km)*100;
-    if(d>10){cls='warn';msg=t('crossWarn',{d:Math.round(d),a:r1(r.km)+' ('+r.provider+')',b:r1(T.cross.km)+' ('+T.cross.provider+')'})}
-    else msg=t('crossOk',{d:d.toFixed(1)})}
-  else if(T.cross&&!T.cross.ok){cls='warn';msg=t('crossFail')}
-  else msg=t('crossNone',{s:r1(straight),r:ratio.toFixed(2)});
-  if(ratio>2.5&&straight>2){cls='warn';msg+=' '+t('crossOdd',{r:ratio.toFixed(1)})}
-  b.innerHTML=`<div class="notice ${cls}">${esc(msg)}</div>`;
-}
-function selectRoute(i){T.sel=i;T.rawOut=r1(T.routes[i].km);$('#kmOut').value=T.rawOut;renderRoutes();drawRoutes();recompute()}
-
-/* ====================== 計算運費 ====================== */
-function calibFactor(){const s=S.calib.samples.slice(-10);if(!S.calib.on||!s.length)return 1;
-  const f=s.reduce((a,x)=>a+x.actual/x.est,0)/s.length;return Math.min(1.5,Math.max(0.8,f))}
-function compute(){
-  const v=veh();const F=S.fees;const price=num(S.prices[v.fuel]);
-  const rawOut=num($('#kmOut').value);const rawRet=T.ret?num($('#kmRet').value):0;
-  const buf=num($('#bufferIn').value);const cf=calibFactor();
-  const kmO=rawOut*cf*(1+buf/100),kmR=rawRet*cf*(1+buf/100);
-  const rows=[];
-  const galO=v.kmplL>0?kmO/num(v.kmplL):0,galR=v.kmplE>0?kmR/num(v.kmplE):0;
-  let fuelO=galO*price,fuelR=galR*price;
-  rows.push([t('bFuelOut'),fuelO,t('fuelLine',{g:galO.toFixed(1),p:price.toFixed(2)})]);
-  if(T.ret)rows.push([t('bFuelRet'),fuelR,t('fuelLine',{g:galR.toFixed(1),p:price.toFixed(2)})]);
-  let sub=fuelO+fuelR;
-  if(F.terrain.on&&T.terrain){const x=(fuelO+fuelR)*F.terrain.pct/100;rows.push([t('bTerrain'),x,'+'+F.terrain.pct+'%']);sub+=x}
-  if(F.wear.on){const x=(kmO+kmR)*num(F.wear.perKm);rows.push([t('bWear'),x,r1(kmO+kmR)+' km × Q'+num(F.wear.perKm)]);sub+=x}
-  if(F.time.on){const sec=(T.routes[T.sel]?T.routes[T.sel].sec:0)+(T.ret&&T.retRoute?T.retRoute.sec:0);const h=sec/3600*cf;
-    if(h>0){const x=h*num(F.time.perHour);rows.push([t('bTime'),x,h.toFixed(1)+' h × Q'+num(F.time.perHour)]);sub+=x}}
-  if(F.wait.on&&T.waitH>0){const x=T.waitH*num(F.wait.perHour);rows.push([t('bWait'),x,T.waitH+' h × Q'+num(F.wait.perHour)]);sub+=x}
-  if(F.tolls.on&&T.tolls>0){rows.push([t('bTolls'),T.tolls,'']);sub+=T.tolls}
-  rows.push([t('bSub'),sub,'','tot']);
+function compute(P){
+  const v=P.vehicle,F=P.fees,price=num(S.prices[v.fuel]),L=(k,x)=>tl(P.lang,k,x);
+  const kmO=P.rawOut*P.cf*(1+P.buf/100),kmR=P.rawRet*P.cf*(1+P.buf/100);
+  const rows=[],galO=num(v.kmplL)>0?kmO/num(v.kmplL):0,galR=num(v.kmplE)>0?kmR/num(v.kmplE):0;
+  const fuelO=galO*price,fuelR=galR*price;
+  rows.push([L('bFuelOut'),fuelO,L('fuelLine',{g:galO.toFixed(1),p:price.toFixed(2)})]);
+  if(P.ret)rows.push([L('bFuelRet'),fuelR,L('fuelLine',{g:galR.toFixed(1),p:price.toFixed(2)})]);
+  let sub=fuelO+fuelR,fuel=fuelO+fuelR;
+  if(F.terrain.on&&P.flags.terrain){const x=(fuelO+fuelR)*num(F.terrain.pct)/100;rows.push([L('bTerrain'),x,'+'+F.terrain.pct+'%']);sub+=x;fuel+=x}
+  if(F.wear.on){const x=(kmO+kmR)*num(F.wear.perKm);rows.push([L('bWear'),x,r1(kmO+kmR)+' km × Q'+fmtN(num(F.wear.perKm))]);sub+=x}
+  if(F.time.on){const h=(P.secOut+P.secRet)/3600*P.cf;if(h>0){const x=h*num(F.time.perHour);rows.push([L('bTime'),x,h.toFixed(1)+' h × Q'+fmtN(num(F.time.perHour))]);sub+=x}}
+  if(F.wait.on&&P.waitH>0){const x=P.waitH*num(F.wait.perHour);rows.push([L('bWait'),x,P.waitH+' h × Q'+fmtN(num(F.wait.perHour))]);sub+=x}
+  if(F.tolls.on&&P.tolls>0){rows.push([L('bTolls'),P.tolls,'']);sub+=P.tolls}
+  rows.push([L('bSub'),sub,'','tot']);
   let tot=sub;
-  if(F.profit.on){const x=F.profit.mode==='pct'?sub*num(F.profit.pct)/100:kmO*num(F.profit.perKm);
-    rows.push([t('bProfit'),x,F.profit.mode==='pct'?F.profit.pct+'%':r1(kmO)+' km × Q'+num(F.profit.perKm)]);tot+=x}
-  let pct=0;const sur=[];
-  if(F.night.on&&T.night){pct+=num(F.night.pct);sur.push([t('bNight'),F.night.pct])}
-  if(F.holiday.on&&T.holiday){pct+=num(F.holiday.pct);sur.push([t('bHoliday'),F.holiday.pct])}
-  if(F.bulky.on&&T.bulky){pct+=num(F.bulky.pct);sur.push([t('bBulky'),F.bulky.pct])}
-  const base=tot;sur.forEach(([l,p])=>{const x=base*num(p)/100;rows.push([l,x,'+'+p+'%']);tot+=x});
-  if(F.minFee.on&&tot<num(F.minFee.amount)&&rawOut>0){rows.push([t('bMin'),num(F.minFee.amount)-tot,fmtQ0(F.minFee.amount)]);tot=num(F.minFee.amount)}
-  const rt=num(S.roundTo);let fin=tot;if(rt>0){fin=Math.ceil(tot/rt-1e-9)*rt;if(fin-tot>0.005)rows.push([t('bRound'),fin-tot,''])}
-  const rp=num(S.rangePct)/100;const rr=x=>rt>0?Math.round(x/rt)*rt:Math.round(x);
-  return {rows,total:fin,low:rr(fin*(1-rp)),high:rr(fin*(1+rp)),kmO,kmR,rawOut,rawRet,cf,buf,fuel:fuelO+fuelR+(F.terrain.on&&T.terrain?(fuelO+fuelR)*F.terrain.pct/100:0)};
+  if(F.profit.on){const x=F.profit.mode==='pct'?sub*num(F.profit.pct)/100:kmO*num(F.profit.perKm);rows.push([L('bProfit'),x,F.profit.mode==='pct'?F.profit.pct+'%':r1(kmO)+' km × Q'+fmtN(num(F.profit.perKm))]);tot+=x}
+  const base=tot;
+  [['night','bNight'],['holiday','bHoliday'],['bulky','bBulky']].forEach(([k,l])=>{if(F[k].on&&P.flags[k]){const x=base*num(F[k].pct)/100;rows.push([L(l),x,'+'+F[k].pct+'%']);tot+=x}});
+  if(F.minFee.on&&tot<num(F.minFee.amount)&&P.rawOut>0){rows.push([L('bMin'),num(F.minFee.amount)-tot,fmtQ0(F.minFee.amount)]);tot=num(F.minFee.amount)}
+  const rt=num(S.roundTo);let fin=tot;if(rt>0){fin=Math.ceil(tot/rt-1e-9)*rt;if(fin-tot>0.005)rows.push([L('bRound'),fin-tot,''])}
+  const rp=num(S.rangePct)/100,rr=x=>rt>0?Math.round(x/rt)*rt:Math.round(x);
+  return{rows,total:fin,low:rr(fin*(1-rp)),high:rr(fin*(1+rp)),kmO,kmR,rawOut:P.rawOut,rawRet:P.rawRet,cf:P.cf,fuel};
 }
 let last=null;
 function recompute(){
-  const hasKm=num($('#kmOut').value)>0;
-  $('#priceBox').classList.toggle('hidden',!hasKm);
-  const c=compute();last=c;
-  const note=hasKm?t('distNote',{o:r1(c.kmO),r:T.ret?t('distRet',{r:r1(c.kmR)}):'',c:c.cf!==1?t('calApplied',{f:c.cf.toFixed(3)}):''}):'';
-  if(hasKm||!$('#distNote').textContent.startsWith(t('offlineManual').slice(0,6)))$('#distNote').textContent=note;
-  if(!hasKm)return;
+  const P=currentParams(),has=P.rawOut>0,c=compute(P);last=has?c:null;
+  $('#priceArea').classList.toggle('hidden',!has);
+  $('#distNote').textContent=has?t('distNote',{o:r1(c.kmO),r:T.ret?t('distRet',{r:r1(c.kmR)}):'',c:c.cf!==1?t('calApplied',{f:c.cf.toFixed(3)}):''}):'';
+  $('#sumPrice').textContent=has?fmtQ0(c.total):'—';
+  $('#sumSub').textContent=has?t('sumSub',{o:r1(c.kmO),r:T.ret?t('sumRet',{r:r1(c.kmR)}):''}):t('sumEmpty');
+  $('#docBtn').disabled=!has;
+  if(!has)return;
   $('#pTotal').textContent=fmtQ0(c.total);
   $('#pRange').textContent=num(S.rangePct)>0?t('range',{l:c.low,h:c.high}):'';
   $('#breakdown').innerHTML=c.rows.map(([l,v,d,cls])=>`<div class="row ${cls||''}"><span class="lbl">${esc(l)}${d?`<span class="sub">${esc(d)}</span>`:''}</span><span class="val">${fmtQ(v)}</span></div>`).join('')+
-    `<div class="row tot"><span class="lbl">${esc(t('bTotal'))}</span><span class="val" style="color:var(--fg)">${fmtQ(c.total)}</span></div>`;
-  updateNavLinks();
+    `<div class="row tot"><span class="lbl">${esc(t('bTotal'))}</span><span class="val">${fmtQ(c.total)}</span></div>`;
+  const pts=T.points.filter(p=>p.lat!=null);if(pts.length>=2){const d=pts[pts.length-1];
+    $('#wazeBtn').href=`https://waze.com/ul?ll=${d.lat},${d.lng}&navigate=yes`;
+    let g=`https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=${pts[0].lat},${pts[0].lng}&destination=${d.lat},${d.lng}`;
+    if(pts.length>2)g+='&waypoints='+encodeURIComponent(pts.slice(1,-1).map(p=>p.lat+','+p.lng).join('|'));$('#gmBtn').href=g}
 }
-function updateNavLinks(){
-  const pts=T.points.filter(p=>p.lat!=null);if(pts.length<2)return;
-  const d=pts[pts.length-1];
-  $('#wazeBtn').href=`https://waze.com/ul?ll=${d.lat},${d.lng}&navigate=yes`;
-  let g=`https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=${pts[0].lat},${pts[0].lng}&destination=${d.lat},${d.lng}`;
-  if(pts.length>2)g+='&waypoints='+encodeURIComponent(pts.slice(1,-1).map(p=>p.lat+','+p.lng).join('|'));
-  $('#gmBtn').href=g;
+
+/* ============================== 報價：儲存、文字、圖片 ============================== */
+function renderValidDays(){const sel=$('#validDays');const cur=+sel.value||num(S.doc.validDays)||3;sel.innerHTML=[1,3,7,15,30].map(n=>`<option value="${n}"${n===cur?' selected':''}>${esc(t('days',{n}))}</option>`).join('')}
+function saveQuote(silent){
+  if(!last)return null;
+  const extra={cust:$('#custName').value.trim(),phone:$('#custPhone').value.trim(),valid:+$('#validDays').value||3};
+  if(T.savedId){const h=H.find(x=>x.id===T.savedId);if(h){Object.assign(h,extra);saveH();if(!silent)toast(t('saved'));return h}}
+  S.quoteNo=(S.quoteNo||0)+1;saveS();const r=T.routes[T.sel];
+  const h=Object.assign({id:uid(),no:S.quoteNo,ts:Date.now(),points:T.points.map(p=>({lat:p.lat,lng:p.lng,text:p.text})),ret:T.ret,
+    rawOut:last.rawOut,rawRet:last.rawRet,kmO:r1(last.kmO),kmR:r1(last.kmR),total:last.total,low:last.low,high:last.high,fuel:Math.round(last.fuel*100)/100,
+    vehicle:veh().name,via:r?r.via:'',provider:r?r.provider:'manual',actual:null,
+    opts:{terrain:T.terrain,night:T.night,holiday:T.holiday,bulky:T.bulky,waitH:T.waitH,tolls:T.tolls}},extra);
+  H.unshift(h);T.savedId=h.id;saveH();if(!silent)toast(t('saved'));return h;
 }
-/* 給客戶的文字一律用西班牙文 */
 function quoteText(){
-  const c=last;const pts=T.points;const n=s=>(s||'').split(',')[0];
-  let s='*Cotización de flete*\n';
-  s+='Origen: '+n(pts[0].text)+'\n';
-  pts.slice(1,-1).forEach((p,i)=>s+='Parada '+(i+1)+': '+n(p.text)+'\n');
-  s+='Destino: '+n(pts[pts.length-1].text)+'\n';
-  s+='Distancia: '+r1(c.kmO)+' km\n';
-  s+='*Precio: '+fmtQ0(c.total)+'*\n';
-  s+='Fecha: '+new Date().toLocaleDateString('es-GT');
-  return s;
+  const c=last,p=T.points,valid=+$('#validDays').value||3;const until=new Date(Date.now()+valid*864e5).toLocaleDateString('es-GT');
+  let s='*Cotización de flete*'+(S.doc.name?' – '+S.doc.name:'')+'\n';
+  const cust=$('#custName').value.trim();if(cust)s+='Cliente: '+cust+'\n';
+  s+='Origen: '+short(p[0].text)+'\n';p.slice(1,-1).forEach((x,i)=>s+='Parada '+(i+1)+': '+short(x.text)+'\n');
+  s+='Destino: '+short(p[p.length-1].text)+'\nDistancia: '+r1(c.kmO)+' km\n*Precio: '+fmtQ0(c.total)+'*\nVálida hasta: '+until;
+  if(S.doc.closing)s+='\n'+S.doc.closing;return s;
 }
-async function copyText(s){try{await navigator.clipboard.writeText(s);toast(t('copied'))}catch(e){
-  const ta=document.createElement('textarea');ta.value=s;document.body.appendChild(ta);ta.select();
-  try{document.execCommand('copy');toast(t('copied'))}catch(_){toast(t('copyFail'))}ta.remove()}}
-
-function saveQuote(){
-  const c=last;if(!c||c.rawOut<=0)return;
-  H.unshift({id:uid(),ts:Date.now(),points:T.points.map(p=>({lat:p.lat,lng:p.lng,text:p.text})),ret:T.ret,
-    rawOut:c.rawOut,rawRet:c.rawRet,kmO:r1(c.kmO),kmR:r1(c.kmR),total:c.total,low:c.low,high:c.high,fuel:Math.round(c.fuel*100)/100,
-    vehicle:veh().name,provider:T.routes[T.sel]?T.routes[T.sel].provider:'manual',actual:null,
-    opts:{terrain:T.terrain,night:T.night,holiday:T.holiday,bulky:T.bulky,waitH:T.waitH,tolls:T.tolls}});
-  saveH();renderHistory();toast(t('saved'));
+function waNumber(){let d=($('#custPhone').value||'').replace(/\D/g,'');if(d.length===8)d='502'+d;return d}
+/* 報價單圖片：一律西班牙文，給瓜地馬拉的客戶看 */
+function drawDoc(h){
+  const W=1080,pad=64,F='-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif';
+  const bdRows=S.doc.showBreakdown&&last?compute(Object.assign(currentParams(),{lang:'es'})).rows.filter(r=>r[3]!=='tot'):[];
+  const Hh=1300+(bdRows.length?bdRows.length*52+40:0);
+  const cv=document.createElement('canvas');cv.width=W;cv.height=Hh;const x=cv.getContext('2d');
+  const fit=(txt,max,font)=>{x.font=font;txt=String(txt);if(x.measureText(txt).width<=max)return txt;while(txt.length>1&&x.measureText(txt+'…').width>max)txt=txt.slice(0,-1);return txt+'…'};
+  const rr=(a,b,w,hh,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+hh,r);x.arcTo(a+w,b+hh,a,b+hh,r);x.arcTo(a,b+hh,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
+  const dateEs=ms=>new Date(ms).toLocaleDateString('es-GT',{day:'numeric',month:'short',year:'numeric'});
+  x.fillStyle='#FFFFFF';x.fillRect(0,0,W,Hh);
+  x.fillStyle='#007AFF';x.fillRect(0,0,W,250);
+  x.fillStyle='rgba(255,255,255,.85)';x.font='600 28px '+F;x.fillText('COTIZACIÓN DE FLETE',pad,96);
+  x.fillStyle='#FFFFFF';x.font='700 54px '+F;x.fillText(fit(S.doc.name||'Flete',W-pad*2-220,'700 54px '+F),pad,176);
+  x.font='500 30px '+F;x.textAlign='right';x.fillText('N.º '+String(h.no).padStart(4,'0'),W-pad,176);x.textAlign='left';
+  let y=330;x.fillStyle='#6C6C70';x.font='600 24px '+F;x.fillText('CLIENTE',pad,y);x.fillText('FECHA',W/2,y);
+  y+=46;x.fillStyle='#111111';x.fillText(fit(h.cust||'—',W/2-pad-20,'600 32px '+F),pad,y);x.fillText(dateEs(h.ts),W/2,y);
+  y+=50;const bx=pad,bw=W-pad*2,bh=268;x.fillStyle='#F4F6F9';rr(bx,y,bw,bh,28);x.fill();
+  const dot=(cx,cy,c)=>{x.fillStyle=c;x.beginPath();x.arc(cx,cy,12,0,Math.PI*2);x.fill()};
+  dot(bx+44,y+80,'#34C759');x.fillStyle='#6C6C70';x.font='500 24px '+F;x.fillText('Origen',bx+76,y+48);
+  x.fillStyle='#111111';x.fillText(fit(short(h.points[0].text),bw-110,'600 32px '+F),bx+76,y+88);
+  dot(bx+44,y+170,'#FF3B30');x.fillStyle='#6C6C70';x.font='500 24px '+F;x.fillText('Destino',bx+76,y+138);
+  x.fillStyle='#111111';x.fillText(fit(short(h.points[h.points.length-1].text),bw-110,'600 32px '+F),bx+76,y+178);
+  x.fillStyle='#E1E4EA';x.fillRect(bx+36,y+206,bw-72,2);
+  x.fillStyle='#3A3A3C';x.fillText(fit('Distancia '+h.kmO+' km'+(h.via?' · Ruta por '+h.via.replace(/、/g,', '):''),bw-72,'500 28px '+F),bx+36,y+246);
+  y+=bh+90;x.textAlign='center';x.fillStyle='#6C6C70';x.font='600 26px '+F;x.fillText('PRECIO DEL FLETE',W/2,y);
+  y+=128;x.fillStyle='#111111';x.font='700 130px '+F;x.fillText(fmtQ0(h.total),W/2,y);
+  y+=56;x.fillStyle='#3A3A3C';x.font='500 28px '+F;x.fillText(h.ret?'Incluye combustible de ida y regreso':'Incluye combustible de ida',W/2,y);x.textAlign='left';
+  if(bdRows.length){y+=60;x.font='500 28px '+F;bdRows.forEach(([l,v])=>{x.fillStyle='#3A3A3C';x.fillText(l,pad+20,y);x.textAlign='right';x.fillText(fmtQ(v),W-pad-20,y);x.textAlign='left';y+=52})}
+  y=Hh-260;x.fillStyle='#FFF6E5';rr(pad,y,W-pad*2,96,24);x.fill();
+  x.fillStyle='#6B4300';x.font='500 30px '+F;x.fillText(`Cotización válida por ${h.valid} día${h.valid>1?'s':''}, hasta el ${dateEs(h.ts+h.valid*864e5)}.`,pad+32,y+60);
+  x.fillStyle='#ECEEF2';x.fillRect(0,Hh-120,W,2);
+  x.fillStyle='#3A3A3C';x.font='500 28px '+F;if(S.doc.phone)x.fillText('WhatsApp '+S.doc.phone,pad,Hh-54);
+  x.textAlign='right';x.fillText(fit(S.doc.closing||'',W/2-pad,'500 28px '+F),W-pad,Hh-54);x.textAlign='left';
+  return cv;
 }
+let docFile=null,docUrl=null;
+async function openDoc(){
+  const h=saveQuote(true);if(!h)return;const cv=drawDoc(h);
+  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(!blob)return;
+  docFile=new File([blob],'cotizacion-'+String(h.no).padStart(4,'0')+'.png',{type:'image/png'});
+  if(docUrl)URL.revokeObjectURL(docUrl);docUrl=URL.createObjectURL(blob);$('#docImg').src=docUrl;
+  const can=!!(navigator.canShare&&navigator.canShare({files:[docFile]}));
+  $('#docHint').textContent=can?t('docHint'):t('docHintDl');$('#docShare').textContent=can?t('share'):t('download');
+  $('#docModal').classList.remove('hidden');renderHistory();
+}
+$('#docShare').onclick=async()=>{if(!docFile)return;
+  if(navigator.canShare&&navigator.canShare({files:[docFile]})){try{await navigator.share({files:[docFile]})}catch(e){}return}
+  const a=document.createElement('a');a.href=docUrl;a.download=docFile.name;document.body.appendChild(a);a.click();a.remove()};
+$('#docClose').onclick=()=>$('#docModal').classList.add('hidden');
+$('#docModal').onclick=e=>{if(e.target.id==='docModal')$('#docModal').classList.add('hidden')};
 
-/* ====================== 紀錄 ====================== */
+/* ============================== 紀錄 ============================== */
 let delArm=null;
 function renderHistory(){
-  const now=new Date();const ym=now.getFullYear()+'-'+(now.getMonth()+1);
-  const mon=H.filter(h=>{const d=new Date(h.ts);return d.getFullYear()+'-'+(d.getMonth()+1)===ym});
+  const now=new Date(),ym=now.getFullYear()*12+now.getMonth(),loc=S.lang==='es'?'es-GT':'zh-TW';
+  const mon=H.filter(h=>{const d=new Date(h.ts);return d.getFullYear()*12+d.getMonth()===ym});
   const km=mon.reduce((a,h)=>a+(h.actual||h.kmO)+(h.ret?h.kmR:0),0);
-  $('#monthH').textContent=t('monthH',{m:now.toLocaleDateString(S.lang==='es'?'es-GT':'zh-TW',{year:'numeric',month:'long'})});
+  $('#monthH').textContent=now.toLocaleDateString(loc,{year:'numeric',month:'long'});
   $('#stats').innerHTML=[[t('sTrips'),mon.length],[t('sKm'),Math.round(km).toLocaleString()],[t('sRev'),fmtQ0(mon.reduce((a,h)=>a+h.total,0))],[t('sFuel'),fmtQ0(mon.reduce((a,h)=>a+(h.fuel||0),0))]]
     .map(([k,v])=>`<div class="stat"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div></div>`).join('');
-  const L2=$('#histList');
-  if(!H.length){L2.innerHTML=`<div class="empty">${esc(t('histEmpty'))}</div>`;return}
-  L2.innerHTML=H.map(h=>{const d=new Date(h.ts);const n=s=>esc((s||'').split(',')[0]);
-    return `<div class="hist" data-id="${esc(h.id)}">
-      <div class="top"><span class="route-n">${n(h.points[0].text)} → ${n(h.points[h.points.length-1].text)}</span><span class="amt">${fmtQ0(h.total)}</span></div>
-      <div class="meta">${esc(d.toLocaleString(S.lang==='es'?'es-GT':'zh-TW',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}))} · ${r1(h.kmO)} km${h.ret?' + '+r1(h.kmR)+' km':''} · ${esc(h.vehicle)}${h.actual?' · '+esc(t('actual',{a:h.actual})):''}</div>
-      <div class="cal"><span>${esc(t('actualKm'))}</span><input type="number" inputmode="decimal" step="0.1" min="0" id="act-${esc(h.id)}" value="${h.actual||''}" placeholder="${r1(h.rawOut)}"><span class="unit">km</span><button class="link" data-a="cal">${esc(t('calibrate'))}</button></div>
-      <div class="act"><button class="link" data-a="load">${esc(t('load'))}</button><button class="link red" data-a="del">${esc(t('del'))}</button></div></div>`}).join('');
-  L2.querySelectorAll('.hist').forEach(el=>{const id=el.dataset.id;el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>histAct(id,b.dataset.a,b))});
+  const box=$('#histList');
+  if(!H.length){box.innerHTML=`<div class="empty">${esc(t('histEmpty'))}</div>`;return}
+  box.innerHTML=H.map(h=>`<div class="hist" data-id="${esc(h.id)}">
+    <div class="top"><span class="rn">${h.no?'#'+String(h.no).padStart(4,'0')+' · ':''}${esc(short(h.points[0].text))} → ${esc(short(h.points[h.points.length-1].text))}</span><span class="amt">${fmtQ0(h.total)}</span></div>
+    <div class="meta">${esc(new Date(h.ts).toLocaleString(loc,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}))}${h.cust?' · '+esc(h.cust):''} · ${r1(h.kmO)} ${esc(t('km'))}${h.ret?' + '+r1(h.kmR):''} · ${esc(h.vehicle||t('defVeh'))}${h.actual?' · '+esc(t('actual',{a:h.actual})):''}</div>
+    <div class="cal"><label for="act-${esc(h.id)}">${esc(t('actualKm'))}</label><input type="number" inputmode="decimal" step="0.1" min="0" id="act-${esc(h.id)}" value="${h.actual||''}" placeholder="${r1(h.rawOut)}"><span class="unit">${esc(t('km'))}</span><button class="link" data-a="cal">${esc(t('calibrate'))}</button></div>
+    <div class="act"><button class="link" data-a="load">${esc(t('load'))}</button><button class="link red" data-a="del">${esc(t('del'))}</button></div></div>`).join('');
+  box.querySelectorAll('.hist').forEach(el=>{const id=el.dataset.id;el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>histAct(id,b.dataset.a,b))});
 }
 function histAct(id,a,btn){
   const h=H.find(x=>x.id===id);if(!h)return;
   if(a==='del'){if(delArm!==id){delArm=id;btn.textContent=t('delConfirm');setTimeout(()=>{if(delArm===id){delArm=null;renderHistory()}},3000);return}
-    H=H.filter(x=>x.id!==id);S.calib.samples=S.calib.samples.filter(s=>s.id!==id);saveH();saveS();delArm=null;renderHistory();renderSettings();return}
-  if(a==='cal'){const v=num($('#act-'+id).value);if(v<=0||!h.rawOut)return;h.actual=v;
-    S.calib.samples=S.calib.samples.filter(s=>s.id!==id);S.calib.samples.push({id,est:h.rawOut,actual:v});
-    if(S.calib.samples.length>30)S.calib.samples=S.calib.samples.slice(-30);
-    saveH();saveS();renderHistory();renderSettings();recompute();toast(t('calDone',{f:calibFactor().toFixed(3)}));return}
+    H=H.filter(x=>x.id!==id);S.calib.samples=S.calib.samples.filter(s=>s.id!==id);saveH();saveS();delArm=null;renderHistory();return}
+  if(a==='cal'){const v=num($('#act-'+id).value);if(v<=0||!h.rawOut)return;h.actual=v;S.calib.samples=S.calib.samples.filter(s=>s.id!==id);S.calib.samples.push({id,est:h.rawOut,actual:v});
+    if(S.calib.samples.length>30)S.calib.samples=S.calib.samples.slice(-30);saveH();saveS();renderHistory();recompute();toast(t('calDone',{f:calibFactor().toFixed(3)}));return}
   if(a==='load'){T.points=h.points.map(p=>({...p}));T.ret=h.ret;Object.assign(T,h.opts||{});
-    changed(true);renderTripOpts();$('#kmOut').value=h.rawOut;$('#kmRet').value=h.rawRet;recompute();go('quote');}
+    $('#custName').value=h.cust||'';$('#custPhone').value=h.phone||'';go('quote');renderTrip();changed(true)}
 }
 
-/* ====================== 設定 ====================== */
-function renderSettings(){
-  const F=S.fees;const b=$('#settingsBody');
-  const R=(lbl,inner,sub)=>`<div class="row"><span class="lbl">${lbl}${sub?`<span class="sub">${sub}</span>`:''}</span>${inner}</div>`;
-  const N=(path,unit,step,pre)=>`${pre?`<span class="unit">${pre}</span>`:''}<input class="num" type="number" inputmode="decimal" step="${step||'any'}" min="0" id="s-${path.replace(/\./g,'-')}" data-path="${path}" value="${esc(getPath(S,path))}">${unit?`<span class="unit">${unit}</span>`:''}`;
-  const SW=path=>`<input type="checkbox" class="sw" id="s-${path.replace(/\./g,'-')}" data-path="${path}"${getPath(S,path)?' checked':''}>`;
-  let h='';
-  h+=`<div class="sec-h">${t('sLang')}</div><div class="group"><div class="row"><div class="seg" style="flex:1" id="langSeg"><button data-l="zh" class="${S.lang==='zh'?'on':''}">中文</button><button data-l="es" class="${S.lang==='es'?'on':''}">Español</button></div></div></div>`;
-  // 車輛
-  h+=`<div class="sec-h">${t('sVeh')}</div>`;
-  S.vehicles.forEach((v,i)=>{const P='vehicles.'+i+'.';
-    h+=`<div class="group veh-card">`+
-      R(t('vehName'),`<input class="txt" type="text" id="s-vn-${i}" data-path="${P}name" value="${esc(v.name)}">`)+
-      R(t('fuelType'),`<select id="s-vf-${i}" data-path="${P}fuel">${['diesel','regular','super'].map(f=>`<option value="${f}"${v.fuel===f?' selected':''}>${t(f)}</option>`).join('')}</select>`)+
-      R(t('kmplL'),N(P+'kmplL',t('kmpg'),'0.1'))+R(t('kmplE'),N(P+'kmplE',t('kmpg'),'0.1'))+
-      R(t('vH'),N(P+'height','m','0.1'))+R(t('vW'),N(P+'weight','t','0.5'))+
-      (S.vehicles.length>1?`<div class="row"><button class="link red" data-delveh="${i}">${t('delVeh')}</button></div>`:'')+`</div>`});
-  h+=`<button class="btn sec" id="addVeh">${t('addVeh')}</button><div class="sec-f">${t('vHint')}</div>`;
-  // 油價
-  const days=Math.floor((Date.now()-new Date(S.prices.updated+'T00:00:00').getTime())/864e5);
-  h+=`<div class="sec-h">${t('sFuel')}</div><div class="group">`+
-    R(t('diesel'),N('prices.diesel','','0.01','Q'))+R(t('regular'),N('prices.regular','','0.01','Q'))+R(t('super'),N('prices.super','','0.01','Q'))+
-    R(t('updated'),`<input type="date" id="s-pu" data-path="prices.updated" value="${esc(S.prices.updated)}" style="color:var(--fg2)">`,isFinite(days)&&days>7?`<span style="color:var(--orange)">${t('fuelOld',{d:days})}</span>`:'')+
-    `</div><button class="btn sec" id="fuelToday" style="margin-top:10px">${t('fuelToday')}</button><div class="sec-f">${t('fuelHint')}</div>`;
-  // 額外費用
-  h+=`<div class="sec-h">${t('sFees')}</div><div class="group">`;
-  h+=R(t('fProfit'),SW('fees.profit.on'));
-  if(F.profit.on){h+=`<div class="row"><div class="seg" style="flex:1" id="profSeg"><button data-m="pct" class="${F.profit.mode==='pct'?'on':''}">${t('pct')}</button><button data-m="km" class="${F.profit.mode==='km'?'on':''}">${t('perKm')}</button></div></div>`;
-    h+=F.profit.mode==='pct'?R('',N('fees.profit.pct','%','1')):R('',N('fees.profit.perKm',t('perKmU'),'0.1'))}
-  const fee=(k,lbl,field,unit,step)=>{let s=R(lbl,SW('fees.'+k+'.on'));if(F[k].on&&field)s+=R('',N('fees.'+k+'.'+field,unit,step));return s};
-  h+=fee('terrain',t('fTerrain'),'pct','%','1');
-  h+=fee('wear',t('fWear'),'perKm',t('perKmU'),'0.1');
-  h+=fee('time',t('fTime'),'perHour',t('perHU'),'1');
-  h+=fee('wait',t('fWait'),'perHour',t('perHU'),'1');
-  h+=fee('tolls',t('fTolls'));
-  h+=fee('minFee',t('fMin'),'amount','Q','5');
-  h+=fee('night',t('fNight'),'pct','%','1');
-  h+=fee('holiday',t('fHoliday'),'pct','%','1');
-  h+=fee('bulky',t('fBulky'),'pct','%','1');
-  h+=`</div><div class="sec-f">${t('feeHint')}</div>`;
-  // 報價方式
-  h+=`<div class="sec-h">${t('sQuote')}</div><div class="group">`+R(t('defBuffer'),N('buffer','%','1'))+R(t('rangePct'),N('rangePct','%','1'))+
-    R(t('roundTo'),`<select id="s-round" data-path="roundTo">${[0,1,5,10,25,50].map(x=>`<option value="${x}"${+S.roundTo===x?' selected':''}>${x?'Q'+x:t('none')}</option>`).join('')}</select>`)+`</div>`;
-  // 校正
-  const n=S.calib.samples.slice(-10).length;
-  h+=`<div class="sec-h">${t('sCal')}</div><div class="group">`+R(t('calOn'),SW('calib.on'),n?t('calInfo',{n:S.calib.samples.length,f:calibFactor().toFixed(3)}):t('calNone'))+
-    (S.calib.samples.length?`<div class="row"><button class="link red" id="calReset">${t('calReset')}</button></div>`:'')+`</div><div class="sec-f">${t('calHint2')}</div>`;
-  // 地圖服務
-  const u=S.usage.date===todayStr()?S.usage:{ors:0,gh:0,osrm:0,nom:0};
-  h+=`<div class="sec-h">${t('sMaps')}</div><div class="group">`+
-    R(t('orsKey'),`<input class="txt" type="password" autocomplete="off" id="s-ors" data-path="keys.ors" value="${esc(S.keys.ors)}" placeholder="—">`)+
-    R(t('ghKey'),`<input class="txt" type="password" autocomplete="off" id="s-gh" data-path="keys.gh" value="${esc(S.keys.gh)}" placeholder="—">`)+
-    R(t('usage'),`<span class="val">ORS ${u.ors} · GH ${u.gh} · OSRM ${u.osrm} · OSM ${u.nom}</span>`)+
-    `</div><div class="sec-f">${t('mapsHint')}</div>`;
-  // 常用地點
-  h+=`<div class="sec-h">${t('sPlaces')}</div><div class="group">`+
-    (S.places.length?S.places.map((p,i)=>`<div class="row"><input class="txt" style="text-align:left;color:var(--fg)" type="text" id="s-pl-${i}" data-path="places.${i}.name" value="${esc(p.name)}"><button class="ib red" data-delpl="${i}" aria-label="${t('del')}">${IC.x}</button></div>`).join(''):`<div class="row"><span class="lbl" style="color:var(--fg2);font-size:15px">${t('placesEmpty')}</span></div>`)+`</div>`;
-  // 資料
-  h+=`<div class="sec-h">${t('sData')}</div><div class="btns" style="margin-top:0"><button class="btn sec" id="expBtn">${t('exp')}</button><button class="btn sec" id="impBtn">${t('imp')}</button></div><div class="sec-f">${t('expHint')}</div>`;
-  h+=`<div class="sec-f" style="margin-top:28px;text-align:center">Flete GT · v1</div>`;
-  b.innerHTML=h;
-
-  b.querySelectorAll('[data-path]').forEach(el=>{
-    const ev=el.type==='number'||el.type==='password'?'input':'change';
-    el.addEventListener(ev,()=>{const p=el.dataset.path;let v;
-      if(el.type==='checkbox')v=el.checked;else if(el.type==='number'||p==='roundTo')v=num(el.value);else v=el.value.trim?el.value.trim():el.value;
-      if(p.startsWith('keys.'))v=String(el.value).trim();
-      setPath(S,p,v);saveS();
-      if(el.type==='checkbox'||el.tagName==='SELECT'||p.includes('.name')||p==='prices.updated'){renderSettings();renderTripOpts();renderChips();checkFuel()}
+/* ============================== 設定 ============================== */
+let setPage='home';
+const FEES={
+  profit:{lbl:'fProfit',grp:'c'},terrain:{lbl:'fTerrain',grp:'c',field:'pct',u:'%',step:5,pre:[10,15,20,30]},
+  wear:{lbl:'fWear',grp:'c',field:'perKm',u:'qkm',step:0.1,pre:[0.5,1,1.5,2]},time:{lbl:'fTime',grp:'c',field:'perHour',u:'qh',step:5,pre:[30,40,50,60]},
+  wait:{lbl:'fWait',grp:'c',field:'perHour',u:'qh',step:5,pre:[20,30,40,50]},minFee:{lbl:'fMin',grp:'c',field:'amount',u:'q',step:10,pre:[100,150,200,300]},
+  tolls:{lbl:'fTolls',grp:'e'},night:{lbl:'fNight',grp:'e',field:'pct',u:'%',step:5,pre:[10,15,20,25]},
+  holiday:{lbl:'fHoliday',grp:'e',field:'pct',u:'%',step:5,pre:[10,15,20,25]},bulky:{lbl:'fBulky',grp:'e',field:'pct',u:'%',step:5,pre:[10,15,20,25]}
+};
+function feeMeta(k){if(k==='profit')return S.fees.profit.mode==='pct'?{field:'pct',u:'%',step:5,pre:[10,20,30,40]}:{field:'perKm',u:'qkm',step:0.5,pre:[1,2,3,5]};return FEES[k]}
+function feeSum(k){const f=S.fees[k];if(!f.on)return t('off');if(k==='tolls')return t('sumTolls');const m=feeMeta(k),v=fmtN(num(f[m.field]));
+  if(k==='profit'&&f.mode==='pct')return t('sumPct',{v});if(m.u==='%')return t('sumPlus',{v});if(m.u==='qkm')return t('sumQkm',{v});if(m.u==='qh')return t('sumQh',{v});return t('sumQ',{v})}
+function openSettings(p){setPage=p;renderSettings();window.scrollTo(0,0)}
+function navbar(title,back){return `<div class="navbar"><button class="back" data-back="${back}">‹ ${esc(back==='home'?t('tSettings'):t('sFees'))}</button><span class="ttl">${esc(title)}</span><span class="sp"></span></div>`}
+const getP=p=>p.split('.').reduce((a,k)=>a&&a[k],S);
+function bindPaths(root){
+  root.querySelectorAll('[data-path]').forEach(el=>{
+    const live=el.type==='number'||el.type==='url';
+    el.addEventListener(live?'input':'change',()=>{const p=el.dataset.path;let v=el.type==='checkbox'?el.checked:el.type==='number'?num(el.value):el.value.trim();
+      if(p==='roundTo'||p==='doc.validDays')v=num(el.value);
+      const ks=p.split('.');let o=S;for(let i=0;i<ks.length-1;i++)o=o[ks[i]];o[ks[ks.length-1]]=v;saveS();T.savedId=null;
       if(p==='buffer')$('#bufferIn').value=S.buffer;
-      if(p.startsWith('vehicles.')&&/height|weight/.test(p)){}
-      recompute()});
-  });
-  $('#langSeg').querySelectorAll('button').forEach(x=>x.onclick=()=>{S.lang=x.dataset.l;saveS();applyLang()});
-  const ps=$('#profSeg');if(ps)ps.querySelectorAll('button').forEach(x=>x.onclick=()=>{S.fees.profit.mode=x.dataset.m;saveS();renderSettings();recompute()});
-  $('#addVeh').onclick=()=>{const id=uid();S.vehicles.push({id,name:'Camión '+(S.vehicles.length+1),fuel:'diesel',kmplL:10,kmplE:13,height:3.5,weight:7.5});saveS();renderSettings();renderTripOpts()};
-  b.querySelectorAll('[data-delveh]').forEach(x=>x.onclick=()=>{const i=+x.dataset.delveh;const id=S.vehicles[i].id;S.vehicles.splice(i,1);if(S.vehicleId===id)S.vehicleId=S.vehicles[0].id;saveS();renderSettings();renderTripOpts();recompute()});
-  b.querySelectorAll('[data-delpl]').forEach(x=>x.onclick=()=>{S.places.splice(+x.dataset.delpl,1);saveS();renderSettings();renderChips()});
-  $('#fuelToday').onclick=()=>{S.prices.updated=todayStr();saveS();renderSettings();checkFuel();toast(t('fuelToday'))};
+      if(p==='doc.validDays')renderValidDays();
+      if(!live)renderSettings();
+      renderTrip();recompute();checkFuel()})});
+  root.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>openSettings(b.dataset.back));
+  root.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>openSettings(b.dataset.go));
+}
+function renderSettings(){
+  const el=$('#settingsPage');let h='';
+  const R=(l,inner,sub)=>`<label class="row"><span class="lbl">${l}${sub?`<span class="sub">${sub}</span>`:''}</span>${inner}</label>`;
+  const N=(path,unit,step,pre)=>`${pre?`<span class="unit">${pre}</span>`:''}<input class="num" type="number" inputmode="decimal" step="${step||'any'}" min="0" data-path="${path}" id="s-${path.replace(/\./g,'-')}" value="${esc(getP(path))}">${unit?`<span class="unit">${esc(unit)}</span>`:''}`;
+  const SW=path=>`<input type="checkbox" class="sw" data-path="${path}" id="s-${path.replace(/\./g,'-')}"${getP(path)?' checked':''}>`;
+  const LINK=(go,icon,color,lbl,val,warn)=>`<button class="row" data-go="${go}"><span class="ic" style="background:${color}" aria-hidden="true">${icon}</span><span class="lbl">${esc(lbl)}${warn?`<span class="sub" style="color:var(--orange-t)">${esc(warn)}</span>`:''}</span><span class="val">${esc(val)}</span><span class="chev" aria-hidden="true">›</span></button>`;
+  if(setPage==='home'){
+    const d=fuelDays(),nOn=Object.keys(FEES).filter(k=>S.fees[k].on).length,cf=calibFactor();
+    h+=`<h1 class="h-mobile">${esc(t('tSettings'))}</h1><div class="group"><div class="row"><div class="seg" id="langSeg"><button data-l="zh" class="${S.lang==='zh'?'on':''}">中文</button><button data-l="es" class="${S.lang==='es'?'on':''}">Español</button></div></div></div>`;
+    h+=`<div class="sec-h">${esc(t('sGQuote'))}</div><div class="group">`+
+      LINK('vehicles','<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/></svg>','#007AFF',t('sVeh'),t('nVeh',{n:S.vehicles.length}))+
+      LINK('fuel','Q','#FF9500',t('sFuel'),t(veh().fuel)+' Q'+num(S.prices[veh().fuel]).toFixed(2),d>7?t('daysOld',{d}):'')+
+      LINK('fees','%','#34C759',t('sFees'),t('nOn',{n:nOn}))+
+      LINK('quote','≈','#5856D6',t('sQuote'),num(S.roundTo)?t('roundSum',{n:S.roundTo}):t('roundNone'))+
+      LINK('doc','¶','#AF52DE',t('sDoc'),S.doc.name||t('docSum'))+`</div>`;
+    h+=`<div class="sec-h">${esc(t('sGMap'))}</div><div class="group">`+
+      LINK('calib','±','#30B0C7',t('sCal'),S.calib.samples.length?t('calSum',{f:cf.toFixed(2),n:S.calib.samples.length}):t('calNoneSum'))+
+      LINK('maps','◎','#8E8E93',t('sMaps'),workerUrl()?t('mapsOk'):t('mapsNone'))+
+      LINK('places','★','#FF2D55',t('sPlaces'),t('nPlaces',{n:S.places.length}))+`</div>`;
+    h+=`<div class="sec-h">${esc(t('sGData'))}</div><div class="group">`+LINK('data','⇅','#636366',t('sData'),'')+`</div>`;
+    h+=`<div class="sec-f" style="text-align:center;margin-top:24px">Flete GT · v2</div>`;
+  }else if(setPage==='vehicles'){
+    h+=navbar(t('sVeh'),'home');
+    S.vehicles.forEach((v,i)=>{const P='vehicles.'+i+'.';
+      h+=`<div class="sec-h">${esc(vName(v))}</div><div class="group">`+
+        R(esc(t('vehName')),`<input class="txt" type="text" data-path="${P}name" id="s-vn-${i}" value="${esc(v.name)}" placeholder="${esc(t('defVeh'))}">`)+
+        R(esc(t('fuelType')),`<select data-path="${P}fuel" id="s-vf-${i}">${['diesel','regular','super'].map(f=>`<option value="${f}"${v.fuel===f?' selected':''}>${esc(t(f))}</option>`).join('')}</select>`)+
+        R(esc(t('kmplL')),N(P+'kmplL',t('kmpg'),'0.1'))+R(esc(t('kmplE')),N(P+'kmplE',t('kmpg'),'0.1'))+
+        R(esc(t('vH')),N(P+'height',t('m'),'0.1'))+R(esc(t('vW')),N(P+'weight',t('t'),'0.5'))+
+        (S.vehicles.length>1?`<button class="row" data-delveh="${i}" style="color:var(--red)">${esc(t('delVeh'))}</button>`:'')+`</div>`});
+    h+=`<div style="margin-top:12px"><button class="btn sec" id="addVeh">${esc(t('addVeh'))}</button></div><div class="sec-f">${esc(t('vHint'))}</div>`;
+  }else if(setPage==='fuel'){
+    const d=fuelDays();
+    h+=navbar(t('sFuel'),'home')+`<div class="group" style="margin-top:12px">`+R(esc(t('diesel')),N('prices.diesel','','0.01','Q'))+R(esc(t('regular')),N('prices.regular','','0.01','Q'))+R(esc(t('super')),N('prices.super','','0.01','Q'))+
+      R(esc(t('updated')),`<input type="date" data-path="prices.updated" id="s-pu" value="${esc(S.prices.updated)}" style="border:0;background:transparent;color:var(--fg2);font-size:17px;outline:none">`,d>7?`<span style="color:var(--orange-t)">${esc(t('daysOld',{d}))}</span>`:'')+
+      `</div><div style="margin-top:12px"><button class="btn" id="fuelToday">${esc(t('fuelToday'))}</button></div><div class="sec-f">${esc(t('fuelHint'))}</div>`;
+  }else if(setPage==='fees'){
+    h+=navbar(t('sFees'),'home');
+    const list=g=>Object.keys(FEES).filter(k=>FEES[k].grp===g).map(k=>`<button class="row" data-go="fee:${k}"><span class="lbl">${esc(t(FEES[k].lbl))}</span><span class="val" style="${S.fees[k].on?'':'color:var(--fg3)'}">${esc(feeSum(k))}</span><span class="chev" aria-hidden="true">›</span></button>`).join('');
+    h+=`<div class="sec-h">${esc(t('gCosts'))}</div><div class="group">${list('c')}</div><div class="sec-h">${esc(t('gExtras'))}</div><div class="group">${list('e')}</div><div class="sec-f">${esc(t('feesHint'))}</div>`;
+  }else if(setPage.startsWith('fee:')){
+    const k=setPage.slice(4),f=S.fees[k],m=feeMeta(k);
+    h+=navbar(t(FEES[k].lbl),'fees');
+    h+=`<div class="group" style="margin-top:12px">${R(esc(t('useFee')),SW('fees.'+k+'.on'))}</div>`;
+    if(k==='profit')h+=`<div class="sec-h">${esc(t('howCalc'))}</div><div class="seg" id="profSeg"><button data-m="pct" class="${f.mode==='pct'?'on':''}">${esc(t('pctMode'))}</button><button data-m="km" class="${f.mode==='km'?'on':''}">${esc(t('kmMode'))}</button></div>`;
+    if(m&&m.field){
+      const val=num(f[m.field]),pre=m.u==='%'?'':'Q',post=m.u==='%'?'%':m.u==='qkm'?'/'+t('km'):m.u==='qh'?'/'+t('h'):'';
+      h+=`<div class="group" style="margin-top:12px;${f.on?'':'opacity:.45'}"><div class="stepper"><button id="stMinus" aria-label="−">−</button><span style="display:flex;align-items:baseline;justify-content:center"><span class="u">${esc(pre)}</span><input type="number" inputmode="decimal" id="stVal" style="width:${fmtN(val).length+1}ch" value="${fmtN(val)}" step="${m.step}" min="0" aria-label="${esc(t(FEES[k].lbl))}"><span class="u">${esc(post)}</span></span><button id="stPlus" aria-label="+">＋</button></div></div>`;
+      h+=`<div class="presets" style="margin-top:10px">${m.pre.map(p=>`<button data-p="${p}" class="${Math.abs(p-val)<1e-9?'on':''}">${esc(pre+fmtN(p)+post)}</button>`).join('')}</div>`;
+    }
+    h+=`<div class="sec-h">${esc(t('example'))}</div><div class="notice" id="feeEx"></div>`;
+  }else if(setPage==='quote'){
+    h+=navbar(t('sQuote'),'home')+`<div class="group" style="margin-top:12px">`+R(esc(t('defBuffer')),N('buffer','%','1'))+R(esc(t('rangePct')),N('rangePct','%','1'))+
+      R(esc(t('roundTo')),`<select data-path="roundTo" id="s-round">${[0,1,5,10,25,50].map(x=>`<option value="${x}"${+S.roundTo===x?' selected':''}>${x?'Q'+x:esc(t('none'))}</option>`).join('')}</select>`)+`</div>`;
+  }else if(setPage==='doc'){
+    h+=navbar(t('sDoc'),'home')+`<div class="sec-h">${esc(t('docOn'))}</div><div class="group">`+
+      R(esc(t('docName')),`<input class="txt" type="text" data-path="doc.name" id="s-dn" value="${esc(S.doc.name)}" placeholder="Fletes Rápidos GT">`)+
+      R(esc(t('docPhone')),`<input class="txt" type="tel" data-path="doc.phone" id="s-dp" value="${esc(S.doc.phone)}" placeholder="+502 0000 0000">`)+
+      R(esc(t('docClosing')),`<input class="txt" type="text" data-path="doc.closing" id="s-dc" value="${esc(S.doc.closing)}">`)+`</div><div class="group" style="margin-top:12px">`+
+      R(esc(t('docValid')),`<select data-path="doc.validDays" id="s-dv">${[1,3,7,15,30].map(n=>`<option value="${n}"${+S.doc.validDays===n?' selected':''}>${esc(t('days',{n}))}</option>`).join('')}</select>`)+
+      R(esc(t('docBreak')),SW('doc.showBreakdown'))+`</div>`;
+  }else if(setPage==='calib'){
+    const n=S.calib.samples.length;
+    h+=navbar(t('sCal'),'home')+`<div class="group" style="margin-top:12px">`+R(esc(t('calOn')),SW('calib.on'),esc(n?t('calInfo',{n,f:calibFactor().toFixed(3)}):t('calNone')))+
+      (n?`<button class="row" id="calReset" style="color:var(--red)">${esc(t('calReset'))}</button>`:'')+`</div><div class="sec-f">${esc(t('calHint2'))}</div>`;
+  }else if(setPage==='maps'){
+    const u=S.usage.date===todayStr()?S.usage:{ors:0,osrm:0,nom:0},w=workerUrl();
+    h+=navbar(t('sMaps'),'home')+`<div class="group" style="margin-top:12px">`+
+      R(esc(t('workerUrl')),`<input class="txt" type="url" data-path="workerUrl" id="s-wu" value="${esc(S.workerUrl)}" placeholder="${esc((window.FLETE_CONFIG&&window.FLETE_CONFIG.workerUrl)||'https://….workers.dev')}" autocomplete="off">`)+
+      `<button class="row" id="wTest" style="color:var(--accent)">${esc(t('workerTest'))}</button>`+
+      `<div class="row"><span class="lbl">${esc(t('usage'))}<span class="sub">OpenRouteService ${u.ors} · OSRM ${u.osrm} · OpenStreetMap ${u.nom}</span></span></div></div>`+
+      `<div class="sec-f" id="wStatus">${esc(w?t('mapsHint'):t('mapsNoWorker'))}</div>`;
+  }else if(setPage==='places'){
+    h+=navbar(t('sPlaces'),'home')+`<div class="group" style="margin-top:12px">`+(S.places.length?S.places.map((p,i)=>`<div class="row"><input class="txtl" type="text" data-path="places.${i}.name" id="s-pl-${i}" value="${esc(p.name)}" aria-label="${esc(t('sPlaces'))}"><button class="ib red" data-delpl="${i}" aria-label="${esc(t('del'))}">${IC.x}</button></div>`).join(''):`<div class="row"><span class="lbl" style="color:var(--fg2);font-size:15px">${esc(t('placesEmpty'))}</span></div>`)+`</div>`;
+  }else if(setPage==='data'){
+    h+=navbar(t('sData'),'home')+`<div class="grid2" style="margin-top:12px"><button class="btn sec" id="expBtn">${esc(t('exp'))}</button><button class="btn sec" id="impBtn">${esc(t('imp'))}</button></div><div class="sec-f">${esc(t('expHint'))}</div>`;
+  }
+  el.innerHTML=h;bindPaths(el);
+  const ls=$('#langSeg');if(ls)ls.querySelectorAll('button').forEach(b=>b.onclick=()=>{S.lang=b.dataset.l;saveS();applyLang()});
+  const av=$('#addVeh');if(av)av.onclick=()=>{S.vehicles.push({id:uid(),name:'',fuel:'diesel',kmplL:10,kmplE:13,height:3.5,weight:7.5});saveS();renderSettings();renderTrip()};
+  el.querySelectorAll('[data-delveh]').forEach(b=>b.onclick=()=>{const i=+b.dataset.delveh,id=S.vehicles[i].id;S.vehicles.splice(i,1);if(S.vehicleId===id)S.vehicleId=S.vehicles[0].id;saveS();renderSettings();renderTrip();recompute()});
+  el.querySelectorAll('[data-delpl]').forEach(b=>b.onclick=()=>{S.places.splice(+b.dataset.delpl,1);saveS();renderSettings()});
+  const ft=$('#fuelToday');if(ft)ft.onclick=()=>{S.prices.updated=todayStr();saveS();renderSettings();checkFuel();toast(t('fuelToday'))};
   const cr=$('#calReset');if(cr)cr.onclick=()=>{S.calib.samples=[];saveS();renderSettings();recompute()};
-  $('#expBtn').onclick=exportData;$('#impBtn').onclick=()=>$('#importFile').click();
+  const eb=$('#expBtn');if(eb)eb.onclick=exportData;const ib=$('#impBtn');if(ib)ib.onclick=()=>$('#importFile').click();
+  const wt=$('#wTest');if(wt)wt.onclick=async()=>{const w=workerUrl(),st=$('#wStatus');if(!w){st.textContent=t('mapsNoWorker');return}
+    st.textContent='…';try{const r=await fetch(w+'/ping');if(!r.ok)throw new Error('HTTP '+r.status);st.textContent=t('workerOk')}catch(e){st.textContent=t('workerBad',{e:e.message})}};
+  if(setPage.startsWith('fee:'))bindFee(setPage.slice(4));
 }
-function exportData(){
-  const data=JSON.stringify({app:'flete-gt',v:1,exported:new Date().toISOString(),settings:S,history:H},null,1);
-  const blob=new Blob([data],{type:'application/json'});const a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);a.download='flete-gt-respaldo-'+todayStr()+'.json';document.body.appendChild(a);a.click();
-  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+function bindFee(k){
+  const f=S.fees[k],m=feeMeta(k);
+  const ps=$('#profSeg');if(ps)ps.querySelectorAll('button').forEach(b=>b.onclick=()=>{f.mode=b.dataset.m;saveS();renderSettings();renderTrip();recompute()});
+  if(m&&m.field){
+    const set=v=>{v=Math.max(0,Math.round(v*100)/100);f[m.field]=v;saveS();$('#stVal').value=fmtN(v);$('#stVal').style.width=(fmtN(v).length+1)+'ch';document.querySelectorAll('.presets button').forEach(b=>b.classList.toggle('on',Math.abs(+b.dataset.p-v)<1e-9));feeExample(k);renderTrip();recompute()};
+    $('#stMinus').onclick=()=>set(num(f[m.field])-m.step);$('#stPlus').onclick=()=>set(num(f[m.field])+m.step);
+    $('#stVal').oninput=e=>{e.target.style.width=(e.target.value.length+1)+'ch';f[m.field]=num(e.target.value);saveS();document.querySelectorAll('.presets button').forEach(b=>b.classList.toggle('on',Math.abs(+b.dataset.p-f[m.field])<1e-9));feeExample(k);renderTrip();recompute()};
+    document.querySelectorAll('.presets button').forEach(b=>b.onclick=()=>set(+b.dataset.p))}
+  feeExample(k);
 }
+/* 舉例：同一趟開這個費用和不開，報價差多少 */
+function feeExample(k){
+  const ex=$('#feeEx');if(!ex)return;const F=S.fees[k];
+  if(k==='tolls'){ex.textContent=t('exTolls');return}
+  const P=currentParams(),real=P.rawOut>0;
+  if(!real)Object.assign(P,{rawOut:42.3,rawRet:42.3,ret:true,secOut:3300,secRet:3300,buf:num(S.buffer)});
+  if(k==='wait'&&!(P.waitH>0))P.waitH=1;
+  P.flags=Object.assign({},P.flags);if(['night','holiday','bulky','terrain'].includes(k))P.flags[k]=true;
+  const on=JSON.parse(JSON.stringify(S.fees)),off=JSON.parse(JSON.stringify(S.fees));on[k].on=true;off[k].on=false;
+  const a=compute(Object.assign({},P,{fees:off})).total,b=compute(Object.assign({},P,{fees:on})).total;
+  const trip=real?short(T.points[0].text)+' → '+short(T.points[T.points.length-1].text):t('exTrip');
+  let s=a===b?t('exSame',{trip,a:Math.round(a)}):t('exChange',{trip,a:Math.round(a),b:Math.round(b)});
+  if(FEES[k].grp==='e')s+=' '+t('exExtra');if(!F.on)s=t('exOff')+' '+s;ex.textContent=s;
+}
+function exportData(){const data=JSON.stringify({app:'flete-gt',v:2,exported:new Date().toISOString(),settings:S,history:H},null,1);
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download='flete-gt-respaldo-'+todayStr()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 $('#importFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();
-  rd.onload=()=>{try{const j=JSON.parse(rd.result);if(j.app!=='flete-gt')throw 0;S=merge(DEFAULTS,j.settings||{});H=Array.isArray(j.history)?j.history:[];saveS();saveH();applyLang();toast(t('imported'))}catch(_){toast(t('importErr'))}e.target.value=''};
-  rd.readAsText(f)});
+  rd.onload=()=>{try{const j=JSON.parse(rd.result);if(j.app!=='flete-gt')throw 0;S=merge(DEFAULTS,j.settings||{});delete S.keys;H=Array.isArray(j.history)?j.history:[];saveS();saveH();applyLang();toast(t('imported'))}catch(_){toast(t('importErr'))}e.target.value=''};rd.readAsText(f)});
+function checkFuel(){const d=fuelDays(),show=isFinite(d)&&d>7,w=$('#fuelWarn');w.classList.toggle('hidden',!show);
+  if(show){w.innerHTML=`${esc(t('fuelOld',{d}))} <button class="link" id="fuelGo">${esc(t('fuelGo'))}</button>`;$('#fuelGo').onclick=()=>{go('settings');openSettings('fuel')}}
+  const tw=$('#topWarn');tw.classList.toggle('hidden',!show);tw.textContent=show?t('daysOld',{d}):''}
 
-function checkFuel(){
-  const days=Math.floor((Date.now()-new Date(S.prices.updated+'T00:00:00').getTime())/864e5);
-  const show=isFinite(days)&&days>7;$('#fuelBanner').classList.toggle('hidden',!show);
-  if(show)$('#fuelBannerTxt').textContent=t('fuelOld',{d:days});
-}
+/* ============================== 下拉面板（手機） ============================== */
+const sheet=$('#sheet');let snap='mid';
+function snapH(s){const tb=$('#tabbar').offsetHeight||0,avail=innerHeight-tb,top=$('#ptcard').getBoundingClientRect().bottom;
+  const peek=Math.min(avail*0.4,(T.routes.length?200:150)+$('#sumbar').offsetHeight);
+  return s==='peek'?peek:s==='full'?Math.max(peek,avail-top-12):Math.round(avail*0.48)}
+function applySnap(){if(isDesk()){sheet.style.height='';return}sheet.style.height=snapH(snap)+'px'}
+(function(){const g=$('#grab');let y0=0,h0=0,drag=false,moved=false;
+  g.addEventListener('pointerdown',e=>{if(isDesk())return;drag=true;moved=false;y0=e.clientY;h0=sheet.offsetHeight;sheet.classList.add('dragging');try{g.setPointerCapture(e.pointerId)}catch(_){}});
+  g.addEventListener('pointermove',e=>{if(!drag)return;const dy=y0-e.clientY;if(Math.abs(dy)>4)moved=true;sheet.style.height=Math.max(snapH('peek')*0.8,Math.min(snapH('full'),h0+dy))+'px'});
+  const end=()=>{if(!drag)return;drag=false;sheet.classList.remove('dragging');
+    if(!moved){snap=snap==='peek'?'mid':snap==='mid'?'full':'peek';applySnap();return}
+    const h=sheet.offsetHeight;snap=['peek','mid','full'].map(s=>[s,Math.abs(snapH(s)-h)]).sort((a,b)=>a[1]-b[1])[0][0];applySnap()};
+  g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end);
+  g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();snap=snap==='peek'?'mid':snap==='mid'?'full':'peek';applySnap()}});
+})();
+$('#sheetBody').addEventListener('focusin',e=>{if(!isDesk()&&snap==='peek'&&e.target.matches('input,select')){snap='mid';applySnap()}});
 
-/* ====================== 分頁、語言 ====================== */
+/* ============================== 分頁、語言、啟動 ============================== */
 function go(tab){
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+tab));
-  document.querySelectorAll('.tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
-  if(tab==='quote'&&hasMap)setTimeout(()=>map.invalidateSize(),50);
+  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  if(tab==='quote')setTimeout(()=>{if(map)map.invalidateSize();applySnap()},30);
   if(tab==='history')renderHistory();
-  window.scrollTo(0,0);
+  if(tab==='settings'){setPage='home';renderSettings()}
+  if(tab!=='quote')window.scrollTo(0,0);
 }
-document.querySelectorAll('.tabbar button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
-document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>go(b.dataset.goto));
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>go(b.dataset.tab));
 function applyLang(){
   document.documentElement.lang=S.lang==='es'?'es':'zh-Hant';
   document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));
-  renderPoints();renderTripOpts();renderSettings();renderHistory();checkFuel();
-  if(T.routes.length)renderRoutes();recompute();
+  document.querySelectorAll('.u-km').forEach(el=>el.textContent=t('km'));
+  renderPoints();renderTrip();renderValidDays();renderRouteArea();drawRoutes(false);renderSettings();renderHistory();checkFuel();recompute();
 }
-
-/* ====================== 綁定 ====================== */
-$('#calcBtn').onclick=calc;
 $('#addStop').onclick=()=>{T.points.splice(T.points.length-1,0,{lat:null,lng:null,text:''});active=T.points.length-2;changed(false);setTimeout(()=>{const el=$('#pt-'+active);if(el)el.focus()},50)};
 $('#swapPts').onclick=()=>{T.points.reverse();changed(true)};
-$('#kmOut').addEventListener('input',recompute);
-$('#kmRet').addEventListener('input',recompute);
-$('#bufferIn').addEventListener('input',recompute);
-$('#saveQuote').onclick=saveQuote;
-$('#copyBtn').onclick=()=>copyText(quoteText());
-$('#waBtn').onclick=()=>{window.open('https://wa.me/?text='+encodeURIComponent(quoteText()),'_blank')};
-document.addEventListener('click',e=>{if(!e.target.closest('.results')&&!e.target.closest('.pt'))document.querySelectorAll('.results.show').forEach(r=>{r.classList.remove('show');r.innerHTML=''})});
+['kmOut','kmRet','bufferIn'].forEach(id=>$('#'+id).addEventListener('input',()=>{T.savedId=null;recompute()}));
+$('#saveBtn').onclick=()=>{saveQuote(false);renderHistory()};
+$('#docBtn').onclick=openDoc;
+$('#waBtn').onclick=()=>{if(!last)return;const n=waNumber();window.open((n?'https://wa.me/'+n:'https://wa.me/')+'?text='+encodeURIComponent(quoteText()),'_blank','noopener')};
+document.addEventListener('pointerdown',e=>{if(resBox&&!e.target.closest('.pt'))closeResults()});
+matchMedia('(min-width:900px)').addEventListener('change',()=>{applySnap();if(map)setTimeout(()=>map.invalidateSize(),50)});
+addEventListener('resize',applySnap);
 
-/* ====================== 啟動 ====================== */
 $('#bufferIn').value=S.buffer;
-initMap();applyLang();drawMarkers(true);
+$('#validDays').innerHTML=`<option value="${num(S.doc.validDays)||3}"></option>`;
+initMap();applyLang();drawMarkers(true);applySnap();
+if(T.points.length>=2&&T.points.every(p=>p.lat!=null))calc();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
